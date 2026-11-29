@@ -14,13 +14,31 @@ function site_url(): string
     return rtrim(getenv('SITE_URL') ?: getenv('DDEV_PRIMARY_URL') ?: 'http://localhost', '/');
 }
 
+function is_https(): bool
+{
+    return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+}
+
+// Separate cookie names for HTTPS (__Host-loopcasts, OWASP/IETF hardened prefix) and plain HTTP (loopcasts_http,
+// local dev/tests). Prevents RFC 6265bis cookie shadowing where an earlier Secure cookie blocks plain HTTP logins.
+function session_cookie_name(): string
+{
+    return is_https() ? '__Host-loopcasts' : 'loopcasts_http';
+}
+
+function has_session_cookie(): bool
+{
+    return isset($_COOKIE[session_cookie_name()]);
+}
+
 function start_session(): void
 {
     if (session_status() === PHP_SESSION_ACTIVE) {
         return;
     }
-    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
-    session_name('loopcasts');
+    $https = is_https();
+    session_name(session_cookie_name());
     ini_set('session.use_strict_mode', '1');
     session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax']);
     session_start();
@@ -54,7 +72,7 @@ function current_member(): ?array
     if (!$id) {
         return null;
     }
-    $st = db()->prepare('SELECT id, email, name, access_until, (access_until IS NOT NULL AND access_until >= CURDATE()) AS active, DATEDIFF(access_until, CURDATE()) AS days_left FROM members WHERE id = :id');
+    $st = db()->prepare('SELECT id, email, name, role, access_until, (access_until IS NOT NULL AND access_until >= CURDATE()) AS active, DATEDIFF(access_until, CURDATE()) AS days_left FROM members WHERE id = :id');
     $st->execute([':id' => (int)$id]);
     return $st->fetch() ?: null;
 }

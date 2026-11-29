@@ -27,10 +27,31 @@ def test_pages_use_no_inline_script_or_style_so_the_policy_can_stay_strict():
     paths = ["/order.php", "/order.php?plan=single", "/members/login.php", "/members/forgot.php",
              "/members/set-password.php?token=abc", f"/pay/checkout.php?id={pid}", f"/order-done.php?id={pid}"]
     email, jar = logged_in_member()
-    for path in paths + ["/members/", "/members/password.php"]:
+    for path in paths + ["/members/", "/members/profile.php", "/members/password.php"]:
         body = site("GET", path, jar=jar if path.startswith("/members/") and path not in ("/members/login.php", "/members/forgot.php") and "set-password" not in path else None)[2]
         assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", body), f"inline script on {path}"
         assert not re.search(r"\sstyle=", body) and "<style" not in body, f"inline style on {path}"
+
+
+def test_https_uses_host_prefixed_secure_cookie_separate_from_http():
+    _, https_headers, _ = site("GET", "/members/login.php", headers={"X-Forwarded-Proto": "https"})
+    _, http_headers, _ = site("GET", "/members/login.php")
+    sc_https = https_headers.get("set-cookie", "")
+    sc_http = http_headers.get("set-cookie", "")
+    assert sc_https.startswith("__Host-loopcasts=") and "secure" in sc_https.lower() and "HttpOnly" in sc_https
+    assert sc_http.startswith("loopcasts_http=") and "HttpOnly" in sc_http
+
+
+def test_me_endpoint_keeps_visitors_cookie_free_and_reports_login_state():
+    import json
+    assert site("GET", "/nav.js")[0] == 200
+    status, headers, body = site("GET", "/members/me.php")
+    assert status == 200 and "set-cookie" not in headers and json.loads(body) == {"logged_in": False}
+    email, jar = logged_in_member()
+    status2, _, body2 = site("GET", "/members/me.php", jar=jar)
+    data = json.loads(body2)
+    assert status2 == 200 and data["logged_in"] is True and data["staff"] is False and data["csrf"]
+    assert email not in body2   # no personal data exposed by the header helper
 
 
 def new_payment_for_pages():

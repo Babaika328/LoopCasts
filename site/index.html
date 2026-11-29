@@ -5,19 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LoopCasts: video courses on workflow automation</title>
   <meta name="description" content="Video courses on n8n, APIs and AI agents. Two new videos every week.">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
 
+  <!-- Same header as the PHP pages. This page is static (no PHP, smaller attack surface), so /nav.js asks
+       /members/me.php whether the visitor is logged in and swaps "Log in / Get started" for the account links. -->
   <header class="bar">
     <div class="wrap bar-inner">
-      <a class="brand" href="index.html">LoopCasts</a>
-      <nav aria-label="Main">
-        <a href="#courses">Courses</a>
-        <a href="#pricing">Pricing</a>
-        <a href="/members/">Log in</a>
+      <a class="brand" href="/index.html">LoopCasts</a>
+      <nav class="nav-primary" aria-label="Main">
+        <a class="nav-link" href="#courses">Courses</a>
+        <a class="nav-link" href="#pricing">Pricing</a>
       </nav>
+      <div class="nav-actions" id="nav-actions">
+        <a class="nav-link" href="/members/">Log in</a>
+        <a class="btn btn-sm" href="#pricing">Get started</a>
+      </div>
     </div>
   </header>
 
@@ -25,9 +30,13 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div>
+          <span class="eyebrow">Made in Ghent &middot; 2 new videos every week</span>
           <h1>Video courses for people who automate their work</h1>
-          <p class="lead">Over 50 courses on n8n, APIs and AI agents. Two new videos every week, made by a small team in Ghent.</p>
-          <a class="btn" href="#pricing">See the plans</a>
+          <p class="lead">Over 50 practical courses on n8n, webhooks, REST APIs and AI agents. Short, hands-on and made by a small team that automates its own business.</p>
+          <div class="actions">
+            <a class="btn" href="#pricing">See the plans</a>
+            <a class="nav-link" href="#courses">Browse courses &rarr;</a>
+          </div>
         </div>
 
         <svg class="loop" viewBox="0 0 360 300" role="img" aria-labelledby="loop-title">
@@ -58,45 +67,50 @@
     </section>
 
     <section id="courses" class="wrap section">
-      <h2>Start with a single course</h2>
-      <p class="sub">A few from the catalogue. Each one is a short series you can finish in an evening.</p>
-      <ul class="courses">
-        <li><span class="c-title">n8n basics</span><span>Beginner</span><span>12 videos</span><span>1 h 20 min</span></li>
-        <li><span class="c-title">Webhooks from zero</span><span>Beginner</span><span>9 videos</span><span>55 min</span></li>
-        <li><span class="c-title">REST APIs for data people</span><span>Beginner</span><span>14 videos</span><span>1 h 45 min</span></li>
-        <li><span class="c-title">Shell scripting that saves your week</span><span>Intermediate</span><span>11 videos</span><span>1 h 10 min</span></li>
-        <li><span class="c-title">Cron and schedulers</span><span>Intermediate</span><span>7 videos</span><span>48 min</span></li>
-        <li><span class="c-title">GitHub Actions in practice</span><span>Intermediate</span><span>10 videos</span><span>1 h 5 min</span></li>
+      <div class="section-head">
+        <h2>Start with a single course</h2>
+        <p>A few highlights from the catalogue. Each series is short and finishable in an evening.</p>
+      </div>
+      <ul class="course-list">
+        <li><span class="c-title">n8n basics</span><span><span class="badge badge-ok">Beginner</span></span><span class="num">12 videos</span><span class="num">1 h 20 min</span></li>
+        <li><span class="c-title">Webhooks from zero</span><span><span class="badge badge-ok">Beginner</span></span><span class="num">9 videos</span><span class="num">55 min</span></li>
+        <li><span class="c-title">REST APIs for data people</span><span><span class="badge badge-ok">Beginner</span></span><span class="num">14 videos</span><span class="num">1 h 45 min</span></li>
+        <li><span class="c-title">Shell scripting that saves your week</span><span><span class="badge badge-neutral">Intermediate</span></span><span class="num">11 videos</span><span class="num">1 h 10 min</span></li>
+        <li><span class="c-title">Cron and schedulers</span><span><span class="badge badge-neutral">Intermediate</span></span><span class="num">7 videos</span><span class="num">48 min</span></li>
+        <li><span class="c-title">GitHub Actions in practice</span><span><span class="badge badge-neutral">Intermediate</span></span><span class="num">10 videos</span><span class="num">1 h 5 min</span></li>
       </ul>
     </section>
 
     <section id="pricing" class="wrap section">
-      <h2>Pick a plan</h2>
-      <p class="sub">All prices exclude VAT.</p>
+      <div class="section-head">
+        <h2>Pick a plan</h2>
+        <p>All prices exclude VAT. Businesses in another EU country with a valid VAT number pay no Belgian VAT.</p>
+      </div>
       <div class="plans">
         <article class="plan">
           <h3>Monthly</h3>
           <p class="price">&euro;15 <span>per month</span></p>
           <p>Access to everything. Billed every month.</p>
-          <a class="btn btn-quiet" href="order.php?plan=monthly">Order monthly</a>
+          <a class="btn btn-quiet" href="order.php?plan=monthly">Choose monthly</a>
         </article>
         <article class="plan plan-main">
+          <span class="plan-badge">Most popular</span>
           <h3>Yearly</h3>
           <p class="price">&euro;149 <span>per year</span></p>
           <p>Access to everything. Saves &euro;31 compared with paying monthly.</p>
-          <a class="btn" href="order.php?plan=yearly">Order yearly</a>
+          <a class="btn" href="order.php?plan=yearly">Choose yearly</a>
         </article>
         <article class="plan">
           <h3>Team licence</h3>
           <p class="price">&euro;599 <span>per year</span></p>
           <p>Five seats for your team.</p>
-          <a class="btn btn-quiet" href="order.php?plan=team">Order for a team</a>
+          <a class="btn btn-quiet" href="order.php?plan=team">Choose team</a>
         </article>
         <article class="plan">
           <h3>Single course</h3>
           <p class="price">&euro;39</p>
           <p>Lifetime access to one course.</p>
-          <a class="btn btn-quiet" href="order.php?plan=single">Order a course</a>
+          <a class="btn btn-quiet" href="order.php?plan=single">Choose a course</a>
         </article>
       </div>
     </section>
@@ -105,9 +119,10 @@
   <footer class="foot">
     <div class="wrap">
       <p><strong>LoopCasts BV</strong></p>
-      <p>Fietsstraat 12 bus 2, 9000 Gent</p>
+      <p>Fietsstraat 12 bus 2, 9000 Gent &middot; VAT BE 0712.345.678</p>
       <p class="fine">&copy; 2026 LoopCasts BV</p>
     </div>
   </footer>
+  <script src="/nav.js"></script>
 </body>
 </html>

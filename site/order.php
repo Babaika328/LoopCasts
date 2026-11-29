@@ -7,6 +7,7 @@ require __DIR__ . '/lib/bootstrap.php';
 require __DIR__ . '/lib/shop.php';
 require __DIR__ . '/lib/payments.php';
 require_once __DIR__ . '/lib/members.php';   // rate limiting helpers
+require __DIR__ . '/lib/layout.php';
 
 $plans = PLANS;
 $courses = COURSES;
@@ -18,7 +19,7 @@ $plan = $plans[$planKey];
 
 $v = ['name' => '', 'email' => '', 'is_company' => '', 'company' => '', 'vat' => '', 'country' => 'BE', 'course' => ''];
 // A logged-in member gets name and email filled in. Visitors without a session cookie never get one from this page.
-$member = isset($_COOKIE['loopcasts']) ? current_member() : null;
+$member = has_session_cookie() ? current_member() : null;
 if ($member && $_SERVER['REQUEST_METHOD'] !== 'POST') {
     $v['name'] = $member['name'];
     $v['email'] = $member['email'];
@@ -83,31 +84,13 @@ function field_attrs(array $errors, string $key): string {
 function field_error(array $errors, string $key): string {
     return isset($errors[$key]) ? '<p class="field-error" id="err-' . $key . '">' . e($errors[$key]) . '</p>' : '';
 }
-?>
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Order <?= e($plan['name']) ?>: LoopCasts</title>
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <a class="skip" href="#main">Skip to content</a>
-  <header class="bar">
-    <div class="wrap bar-inner">
-      <a class="brand" href="index.html">LoopCasts</a>
-      <nav aria-label="Main">
-        <a href="index.html#courses">Courses</a>
-        <a href="index.html#pricing">Pricing</a>
-        <a href="/members/">Log in</a>
-      </nav>
-    </div>
-  </header>
 
-  <main id="main" class="wrap narrow section">
+page_start('Order ' . $plan['name'], false, 'narrow', 'pricing');
+echo checkout_steps(1);
+?>
+<div class="card">
     <h1 class="h1-small">Order: <?= e($plan['name']) ?></h1>
-    <p class="sub"><?= e($plan['price']) ?>, excluding VAT. <?= e($plan['note']) ?></p>
+    <p class="sub"><?= e($plan['price']) ?>, excluding VAT. <?= e($plan['note']) ?> <a href="/index.html#pricing">Change plan</a></p>
 
 <?php if ($limited): ?>
     <p class="notice notice-error" role="alert">Too many orders from this address. Please try again in 15 minutes.</p>
@@ -174,18 +157,9 @@ function field_error(array $errors, string $key): string {
         <?= field_error($errors, 'country') ?>
       </div>
 
-      <div><button class="btn" type="submit">Continue</button></div>
+      <button class="btn btn-block" type="submit">Continue to payment</button>
     </form>
 
-    <script src="/order.js"></script>
-  </main>
-
-  <footer class="foot">
-    <div class="wrap">
-      <p><strong>LoopCasts BV</strong></p>
-      <p>Fietsstraat 12 bus 2, 9000 Gent</p>
-      <p class="fine">&copy; 2026 LoopCasts BV</p>
-    </div>
-  </footer>
-</body>
-</html>
+</div>
+<script src="/order.js"></script>
+<?php page_end();

@@ -11,7 +11,12 @@ if (current_member()) {
 
 $error = null;
 $email = '';
-$notice = ($_GET['notice'] ?? '') === 'password-set' ? 'Your password is set. You can log in now.' : null;
+$noticeKey = (string)($_GET['notice'] ?? '');
+$notice = match ($noticeKey) {
+    'password-set'    => ['class' => 'notice',      'text' => 'Your password is set. You can log in now.'],
+    'session-timeout' => ['class' => 'notice notice-warn', 'text' => 'Your admin session timed out after inactivity. Please log in again.'],
+    default           => null,
+};
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = strtolower(trim((string)($_POST['email'] ?? '')));
@@ -32,6 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($row && $row['password_hash'] !== null && $valid) {
             session_regenerate_id(true);
             $_SESSION['member_id'] = (int)$row['id'];
+            $_SESSION['admin_last_active'] = time();
             db()->prepare('UPDATE members SET last_login_at = NOW() WHERE id = :id')->execute([':id' => $row['id']]);
             clear_attempts($email);
             header('Location: /members/');
@@ -42,18 +48,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-page_start('Log in');
+page_start('Log in', false, '', 'login');
 ?>
-<h1 class="h1-small">Log in</h1>
-<?php if ($notice): ?><p class="notice"><?= e($notice) ?></p><?php endif; ?>
-<?php if ($error): ?><p class="notice notice-error" role="alert"><?= e($error) ?></p><?php endif; ?>
-<form class="form" method="post" action="/members/login.php">
-  <?= csrf_field() ?>
-  <div class="field"><label for="email">Email address</label>
-    <input id="email" name="email" type="email" autocomplete="username" value="<?= e($email) ?>"></div>
-  <div class="field"><label for="password">Password</label>
-    <input id="password" name="password" type="password" autocomplete="current-password"></div>
-  <div><button class="btn" type="submit">Log in</button></div>
-</form>
-<p class="stack-top-sm"><a href="/members/forgot.php">Forgot your password?</a></p>
+<div class="auth">
+  <div class="card">
+    <h1>Log in to LoopCasts</h1>
+    <p class="sub">Welcome back. Use the email address you ordered with.</p>
+    <?php if ($notice): ?><p class="<?= e($notice['class']) ?>"><?= e($notice['text']) ?></p><?php endif; ?>
+    <?php if ($error): ?><p class="notice notice-error" role="alert"><?= e($error) ?></p><?php endif; ?>
+    <form class="form" method="post" action="/members/login.php">
+      <?= csrf_field() ?>
+      <div class="field"><label for="email">Email</label>
+        <input id="email" name="email" type="text" autocomplete="username" value="<?= e($email) ?>"></div>
+      <div class="field"><label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password"></div>
+      <button class="btn btn-block" type="submit">Log in</button>
+    </form>
+    <p class="auth-foot"><a href="/members/forgot.php">Forgot your password?</a></p>
+  </div>
+  <p class="auth-foot">No account yet? You get one automatically when you <a href="/index.html#pricing">order a plan</a>.</p>
+</div>
 <?php page_end();

@@ -116,13 +116,24 @@ def test_the_data_download_needs_a_login():
 
 def test_the_data_download_has_my_data_and_never_the_password_hash():
     email, jar, number = member_with_invoice(plan="yearly", name="Eva Janssens")
+
+    # Default download is a human-readable HTML summary page
     status, headers, body = site("GET", "/members/data.php", jar=jar)
     assert status == 200 and "attachment" in headers["content-disposition"]
-    data = json.loads(body)
+    assert "loopcasts-my-data.html" in headers["content-disposition"]
+    assert "text/html" in headers["content-type"]
+    assert email in body and "Eva Janssens" in body and number in body and "€ 180,29" in body
+    assert "password" not in body.lower() and "$2y$" not in body
+
+    # Optional machine-readable JSON export remains available
+    status_j, headers_j, body_j = site("GET", "/members/data.php?format=json", jar=jar)
+    assert status_j == 200 and "loopcasts-my-data.json" in headers_j["content-disposition"]
+    data = json.loads(body_j)
     assert data["profile"]["email"] == email and data["profile"]["name"] == "Eva Janssens"
     assert data["orders"][0]["invoice_number"] == number and data["orders"][0]["plan"] == "yearly"
-    assert "password" not in body.lower() and "$2y$" not in body
-    assert scalar(f"SELECT COUNT(*) FROM audit_log WHERE action='data_export' AND actor_email='{email}'") == "1"   # the export is logged
+    assert "password" not in body_j.lower() and "$2y$" not in body_j
+
+    assert scalar(f"SELECT COUNT(*) FROM audit_log WHERE action='data_export' AND actor_email='{email}'") == "2"   # both exports are logged
 
 
 def test_the_download_holds_only_my_own_orders():

@@ -64,18 +64,22 @@ ALTER TABLE invoices ADD COLUMN IF NOT EXISTS emailed_at DATETIME NULL;
 -- execution number is there (the Execute SQL node does not tell how many rows an UPDATE changed).
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS email_claim_execution INT UNSIGNED NULL;
 
--- Customers who can log in to the members area. Passwords are bcrypt hashes (never MD5, never plain text).
+-- Customers and staff who can log in. Passwords are bcrypt hashes (never MD5, never plain text).
 -- A new member has no password yet (password_hash IS NULL) and gets a one-time link to set one.
+-- Roles: member (default customer), staff (read + support approval), admin (full control). Admins are created via CLI only.
 CREATE TABLE IF NOT EXISTS members (
   id             INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  email          VARCHAR(190) NOT NULL,                        -- always stored in lower case
+  email          VARCHAR(190) NOT NULL,                        -- always stored in lower case (or short dev login)
   name           VARCHAR(120) NOT NULL,
+  role           ENUM('member','staff','admin') NOT NULL DEFAULT 'member',
   password_hash  VARCHAR(255) NULL,
   access_until   DATE NULL,                                    -- subscription end date; the members area enforces it
   created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   last_login_at  DATETIME NULL,
   UNIQUE KEY uq_members_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+ALTER TABLE members ADD COLUMN IF NOT EXISTS role ENUM('member','staff','admin') NOT NULL DEFAULT 'member';
 
 -- One-time links to set or reset a password. Only a hash of the link's secret is stored, so a leaked
 -- database cannot be used to take over accounts.

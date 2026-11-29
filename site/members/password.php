@@ -48,24 +48,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-page_start('Change your password', true);
+page_start('Change your password', true, 'narrow', 'account');
+account_header($member, 'password');
 ?>
-<h1 class="h1-small">Change your password</h1>
-<?php if ($done): ?>
-  <p class="notice">Your password was changed.</p>
-  <p><a href="/members/">Back to your account</a></p>
-<?php else: ?>
-  <?php if ($error): ?><p class="notice notice-error" role="alert"><?= e($error) ?></p><?php endif; ?>
-  <form class="form" method="post" action="/members/password.php">
-    <?= csrf_field() ?>
-    <div class="field"><label for="current">Current password</label>
-      <input id="current" name="current" type="password" autocomplete="current-password"></div>
-    <div class="field"><label for="password">New password</label>
-      <input id="password" name="password" type="password" autocomplete="new-password">
-      <p class="hint">At least 8 characters, with an uppercase letter, a lowercase letter, a digit and a special character.</p></div>
-    <div class="field"><label for="password_again">Repeat the new password</label>
-      <input id="password_again" name="password_again" type="password" autocomplete="new-password"></div>
-    <div><button class="btn" type="submit">Change password</button></div>
-  </form>
-<?php endif; ?>
+<section class="card">
+  <h2>Change your password</h2>
+  <?php if ($done): ?>
+    <p class="notice">Your password was changed.</p>
+  <?php else: ?>
+    <?php if ($error): ?><p class="notice notice-error" role="alert"><?= e($error) ?></p><?php endif; ?>
+    <form class="form" method="post" action="/members/password.php">
+      <?= csrf_field() ?>
+      <div class="field"><label for="current">Current password</label>
+        <input id="current" name="current" type="password" autocomplete="current-password"></div>
+      <div class="field"><label for="password">New password</label>
+        <input id="password" name="password" type="password" autocomplete="new-password">
+        <p class="hint">At least 8 characters, with an uppercase letter, a lowercase letter, a digit and a special character.</p></div>
+      <div class="field"><label for="password_again">Repeat the new password</label>
+        <input id="password_again" name="password_again" type="password" autocomplete="new-password"></div>
+      <div><button class="btn" type="submit">Change password</button></div>
+    </form>
+  <?php endif; ?>
+</section>
 <?php page_end();

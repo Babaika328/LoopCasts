@@ -1,0 +1,95 @@
+<?php
+declare(strict_types=1);
+require __DIR__ . '/../lib/admin.php';
+require_once __DIR__ . '/../lib/invoice.php';
+require_once __DIR__ . '/../lib/shop.php';
+
+$actor = require_staff();
+$pdo = db();
+
+$q = trim((string)($_GET['q'] ?? ''));
+$month = trim((string)($_GET['month'] ?? ''));
+if (!preg_match('/^\d{4}-\d{2}$/', $month)) {
+    $month = '';
+}
+$page = max(1, (int)($_GET['page'] ?? 1));
+$perPage = 20;
+
+$where = [];
+$params = [];
+if ($q !== '') {
+    $like = '%' . $q . '%';
+    $where[] = '(i.invoice_number LIKE :q1 OR o.name LIKE :q2 OR o.email LIKE :q3 OR o.company LIKE :q4 OR o.vat_number LIKE :q5)';
+    $params[':q1'] = $like;
+    $params[':q2'] = $like;
+    $params[':q3'] = $like;
+    $params[':q4'] = $like;
+    $params[':q5'] = $like;
+}
+if ($month !== '') {
+    $where[] = "DATE_FORMAT(i.issued_on, '%Y-%m') = :month";
+    $params[':month'] = $month;
+}
+$whereSql = $where ? ('WHERE ' . implode(' AND ', $where)) : '';
+
+$countSt = $pdo->prepare("SELECT COUNT(*) FROM invoices i JOIN orders o ON o.id = i.order_id $whereSql");
+$countSt->execute($params);
+$total = (int)$countSt->fetchColumn();
+$offset = ($page - 1) * $perPage;
+
+$listSt = $pdo->prepare(
+    "SELECT i.invoice_number, i.issued_on, i.total_cents, i.emailed_at, o.id AS order_id, o.name, o.email, o.company, o.vat_rule, o.plan
+     FROM invoices i JOIN orders o ON o.id = i.order_id $whereSql
+     ORDER BY i.invoice_number DESC LIMIT $perPage OFFSET $offset"
+);
+$listSt->execute($params);
+$rows = $listSt->fetchAll();
+
+admin_page_start('Invoices', $actor, 'invoices');
+?>
+<div class="card">
+  <div class="split-head">
+    <h1 class="h1-small">Invoices</h1>
+    <span class="sub"><?= $total ?> invoices</span>
+  </div>
+
+  <form class="filter-bar" method="get" action="/admin/invoices.php">
+    <input type="search" name="q" value="<?= e($q) ?>" placeholder="Search invoice #, name, email, company, VAT">
+    <input type="month" name="month" value="<?= e($month) ?>" aria-label="Filter by month">
+    <button class="btn btn-sm" type="submit">Search</button>
+    <?php if ($q !== '' || $month !== ''): ?>
+      <a class="link-sm" href="/admin/invoices.php">Reset</a>
+    <?php endif; ?>
+  </form>
+
+  <?php if (!$rows): ?>
+    <p class="sub">No invoices match your filter.</p>
+  <?php else: ?>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Invoice #</th><th>Issued</th><th>Customer</th><th>Plan</th><th>VAT rule</th><th class="num">Total</th><th>Emailed</th><th></th></tr>
+        </thead>
+        <tbody>
+        <?php foreach ($rows as $r): ?>
+          <tr>
+            <td><strong><?= e($r['invoice_number']) ?></strong></td>
+            <td><?= e(admin_fmt_date($r['issued_on'])) ?></td>
+            <td><?= e($r['company'] ?: $r['name']) ?><br><span class="sub"><?= e($r['email']) ?></span></td>
+            <td><?= e(PLAN_NAMES[$r['plan']] ?? $r['plan']) ?></td>
+            <td><?= admin_badge($r['vat_rule']) ?></td>
+            <td class="num"><?= e(eur_be((int)$r['total_cents'])) ?></td>
+            <td><?= e(admin_fmt_dt($r['emailed_at'])) ?></td>
+            <td class="actions">
+              <a class="link-sm" href="/admin/invoice.php?n=<?= e($r['invoice_number']) ?>">Invoice</a>
+              <a class="link-sm" href="/admin/order.php?id=<?= (int)$r['order_id'] ?>">Order</a>
+            </td>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+    <?= admin_pager('/admin/invoices.php', $page, $total, $perPage, ['q' => $q, 'month' => $month]) ?>
+  <?php endif; ?>
+</div>
+<?php page_end();

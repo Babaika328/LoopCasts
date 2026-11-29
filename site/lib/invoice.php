@@ -10,10 +10,20 @@ function eur_be(int $cents): string
 // An invoice, but only for the member it belongs to (matched on the order's email). Anything else is "not found".
 function find_invoice_for(string $number, string $email): ?array
 {
-    $st = db()->prepare('SELECT i.invoice_number, i.issued_on, i.total_cents, o.plan, o.course, o.name, o.email, o.company, o.vat_number,
+    $st = db()->prepare('SELECT i.invoice_number, i.issued_on, i.total_cents, o.id AS order_id, o.plan, o.course, o.name, o.email, o.company, o.vat_number,
                                 o.country, o.amount_excl_cents, o.vat_cents, o.vat_rule
                          FROM invoices i JOIN orders o ON o.id = i.order_id WHERE i.invoice_number = :n AND o.email = :e');
     $st->execute([':n' => $number, ':e' => $email]);
+    return $st->fetch() ?: null;
+}
+
+// Staff/admin lookup by invoice number across all customers.
+function find_invoice_by_number(string $number): ?array
+{
+    $st = db()->prepare('SELECT i.invoice_number, i.issued_on, i.total_cents, i.emailed_at, o.id AS order_id, o.plan, o.course, o.name, o.email, o.company, o.vat_number,
+                                o.country, o.amount_excl_cents, o.vat_cents, o.vat_rule
+                         FROM invoices i JOIN orders o ON o.id = i.order_id WHERE i.invoice_number = :n');
+    $st->execute([':n' => $number]);
     return $st->fetch() ?: null;
 }
 

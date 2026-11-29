@@ -10,7 +10,9 @@
 !db/schema.sql
 **/bank/*.csv
 **/KBC export*.csv
-.ddev
+# .ddev/.gitignore (auto-managed by DDEV) ignores generated compose files, certs,
+# traefik configs, snapshots, and config.local.yaml, leaving only .ddev/config.yaml
+# and add-on definitions tracked so `ddev start` works cleanly on a new machine.
 
 # bulk raw data — reference material for analysis, not project code.
 # keep a handful of examples in fixtures/ instead of committing all of this.

@@ -28,22 +28,29 @@ if ($info && $_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-page_start('Choose a password', true);
-if (!$info): ?>
-  <h1 class="h1-small">This link no longer works</h1>
-  <p>It may have been used already or it expired. <a href="/members/forgot.php">Ask for a new link</a>.</p>
+page_start('Choose a password', true, '', 'login');
+?>
+<div class="auth">
+  <div class="card">
+<?php if (!$info): ?>
+    <h1>This link no longer works</h1>
+    <p class="sub">It may have been used already or it expired.</p>
+    <a class="btn btn-block" href="/members/forgot.php">Ask for a new link</a>
+    <p class="auth-foot"><a href="/members/login.php">&larr; Back to log in</a></p>
 <?php else: ?>
-  <h1 class="h1-small"><?= $info['purpose'] === 'set' ? 'Choose your password' : 'Choose a new password' ?></h1>
-  <?php if ($error): ?><p class="notice notice-error" role="alert"><?= e($error) ?></p><?php endif; ?>
-  <form class="form" method="post" action="/members/set-password.php">
-    <?= csrf_field() ?>
-    <input type="hidden" name="token" value="<?= e($token) ?>">
-    <div class="field"><label for="password">New password</label>
-      <input id="password" name="password" type="password" autocomplete="new-password">
-      <p class="hint">At least 8 characters, with an uppercase letter, a lowercase letter, a digit and a special character.</p></div>
-    <div class="field"><label for="password_again">Repeat the password</label>
-      <input id="password_again" name="password_again" type="password" autocomplete="new-password"></div>
-    <div><button class="btn" type="submit">Save password</button></div>
-  </form>
-<?php endif;
-page_end();
+    <h1><?= $info['purpose'] === 'set' ? 'Choose your password' : 'Choose a new password' ?></h1>
+    <?php if ($error): ?><p class="notice notice-error" role="alert"><?= e($error) ?></p><?php endif; ?>
+    <form class="form" method="post" action="/members/set-password.php">
+      <?= csrf_field() ?>
+      <input type="hidden" name="token" value="<?= e($token) ?>">
+      <div class="field"><label for="password">New password</label>
+        <input id="password" name="password" type="password" autocomplete="new-password">
+        <p class="hint">At least 8 characters, with an uppercase letter, a lowercase letter, a digit and a special character.</p></div>
+      <div class="field"><label for="password_again">Repeat the password</label>
+        <input id="password_again" name="password_again" type="password" autocomplete="new-password"></div>
+      <button class="btn btn-block" type="submit">Save password</button>
+    </form>
+<?php endif; ?>
+  </div>
+</div>
+<?php page_end();

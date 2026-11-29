@@ -71,55 +71,74 @@ $st = db()->prepare("SELECT received_at, subject, status FROM tickets WHERE memb
 $st->execute([':m' => $member['id']]);
 $requests = $st->fetchAll();
 
-page_start('Your details and privacy', true);
+page_start('Your details and privacy', true, 'narrow', 'account');
+account_header($member, 'profile');
 ?>
-<h1 class="h1-small">Your details and privacy</h1>
 <?php if ($notice): ?><p class="notice"><?= e($notice) ?></p><?php endif; ?>
 <?php if ($error): ?><p class="notice notice-error" role="alert"><?= e($error) ?></p><?php endif; ?>
 
-<h2>Your details</h2>
-<dl class="facts">
-  <dt>Name</dt><dd><?= e($member['name']) ?></dd>
-  <dt>Email</dt><dd><?= e($member['email']) ?></dd>
-</dl>
-<p><a href="/members/password.php">Change your password</a></p>
+<section class="card">
+  <h2>Your details</h2>
+  <dl class="facts">
+    <dt>Name</dt><dd><?= e($member['name']) ?></dd>
+    <dt>Email</dt><dd><?= e($member['email']) ?></dd>
+  </dl>
+</section>
 
-<h2>Your data</h2>
-<p>Download everything we hold about you (profile, orders, requests) as a file.</p>
-<p><a class="btn btn-quiet" href="/members/data.php">Download my data</a></p>
+<section class="card">
+  <h2>Download your data</h2>
+  <p class="sub">Everything we hold about you: profile, orders and requests. The summary opens in any browser and can be printed; JSON is for importing into another service.</p>
+  <div class="actions">
+    <a class="btn btn-quiet" href="/members/data.php">Download summary</a>
+    <a class="link-sm" href="/members/data.php?format=json">or download as JSON</a>
+  </div>
+</section>
 
-<h2>Cancel your subscription</h2>
-<?php if ($member['access_until'] === null): ?>
-  <p>You have no subscription.</p>
-<?php else: ?>
-  <p>Send us a request. A person looks at it and answers by email.</p>
+<section class="card card-warn">
+  <h2>Cancel your subscription</h2>
+  <?php if ($member['access_until'] === null): ?>
+    <p>You have no subscription.</p>
+  <?php else: ?>
+    <p class="sub">Send us a request. A person looks at it and answers by email.</p>
+    <form class="form" method="post" action="/members/profile.php">
+      <?= csrf_field() ?>
+      <input type="hidden" name="action" value="cancel">
+      <div class="field"><label for="reason">Why do you want to cancel? (optional)</label>
+        <textarea id="reason" name="reason" rows="3" maxlength="500"></textarea></div>
+      <div><button class="btn btn-warn" type="submit">Request cancellation</button></div>
+    </form>
+  <?php endif; ?>
+</section>
+
+<section class="card card-danger">
+  <h2>Delete your account</h2>
+  <p class="sub">We remove your login and your profile. Invoices stay, because the law makes us keep them for seven years. A person handles the request and answers by email.</p>
   <form class="form" method="post" action="/members/profile.php">
     <?= csrf_field() ?>
-    <input type="hidden" name="action" value="cancel">
-    <div class="field"><label for="reason">Why do you want to cancel? (optional)</label>
-      <textarea id="reason" name="reason" rows="3" maxlength="500"></textarea></div>
-    <div><button class="btn btn-quiet" type="submit">Request cancellation</button></div>
+    <input type="hidden" name="action" value="delete">
+    <div class="field"><label for="password">Your password, to confirm it is you</label>
+      <input id="password" name="password" type="password" autocomplete="current-password"></div>
+    <div><button class="btn btn-danger" type="submit">Request deletion</button></div>
   </form>
-<?php endif; ?>
-
-<h2>Delete your account</h2>
-<p>We remove your login and your profile. Invoices stay, because the law makes us keep them for seven years. A person handles the request and answers by email.</p>
-<form class="form" method="post" action="/members/profile.php">
-  <?= csrf_field() ?>
-  <input type="hidden" name="action" value="delete">
-  <div class="field"><label for="password">Your password, to confirm it is you</label>
-    <input id="password" name="password" type="password" autocomplete="current-password"></div>
-  <div><button class="btn btn-quiet" type="submit">Request deletion</button></div>
-</form>
+</section>
 
 <?php if ($requests): ?>
-<h2>Your requests</h2>
-<ul class="courses">
-<?php foreach ($requests as $r): ?>
-  <li><span class="c-title"><?= e($r['subject']) ?></span><span><?= e(date('d/m/Y', strtotime($r['received_at']))) ?></span>
-      <span><?= $r['status'] === 'closed' ? 'Done' : 'Open' ?></span></li>
-<?php endforeach; ?>
-</ul>
+<section class="card">
+  <h2>Your requests</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Request</th><th>Date</th><th>Status</th></tr></thead>
+      <tbody>
+      <?php foreach ($requests as $r): $done = in_array($r['status'], ['closed', 'sent', 'rejected'], true); ?>
+        <tr>
+          <td><?= e($r['subject']) ?></td>
+          <td><?= e(date('d/m/Y', strtotime($r['received_at']))) ?></td>
+          <td><span class="badge <?= $done ? 'badge-ok' : 'badge-warn' ?>"><?= $done ? 'Done' : 'Open' ?></span></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+</section>
 <?php endif; ?>
-<p class="stack-top"><a href="/members/">Back to your account</a></p>
 <?php page_end();

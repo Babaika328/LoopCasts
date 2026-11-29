@@ -33,19 +33,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-page_start('Forgot your password');
+page_start('Forgot your password', false, '', 'login');
 ?>
-<h1 class="h1-small">Forgot your password?</h1>
-<?php if ($sent): ?>
-  <p class="notice">If this address belongs to a member, we have sent a link to choose a new password. It works for 2 hours.</p>
-  <p><a href="/members/login.php">Back to log in</a></p>
-<?php else: ?>
-  <?php if ($error): ?><p class="notice notice-error" role="alert"><?= e($error) ?></p><?php endif; ?>
-  <form class="form" method="post" action="/members/forgot.php">
-    <?= csrf_field() ?>
-    <div class="field"><label for="email">Email address</label>
-      <input id="email" name="email" type="email" autocomplete="username" value="<?= e($email) ?>"></div>
-    <div><button class="btn" type="submit">Send me a link</button></div>
-  </form>
-<?php endif; ?>
+<div class="auth">
+  <div class="card">
+    <h1>Reset your password</h1>
+    <?php if ($sent): ?>
+      <p class="notice">If this address belongs to a member, we have sent a link to choose a new password. It works for 2 hours.</p>
+    <?php else: ?>
+      <p class="sub">Enter your email address and we will send you a one-time link.</p>
+      <?php if ($error): ?><p class="notice notice-error" role="alert"><?= e($error) ?></p><?php endif; ?>
+      <form class="form" method="post" action="/members/forgot.php">
+        <?= csrf_field() ?>
+        <div class="field"><label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="username" value="<?= e($email) ?>"></div>
+        <button class="btn btn-block" type="submit">Send me a link</button>
+      </form>
+    <?php endif; ?>
+    <p class="auth-foot"><a href="/members/login.php">&larr; Back to log in</a></p>
+  </div>
+</div>
 <?php page_end();

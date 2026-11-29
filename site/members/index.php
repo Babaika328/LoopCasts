@@ -19,35 +19,44 @@ $last = $orders[0]['plan'] ?? 'yearly';
 $renewPlan = in_array($last, ['monthly', 'yearly', 'team'], true) ? $last : 'yearly';
 $endsSoon = $member['access_until'] !== null && (int)$member['days_left'] <= 30;
 
-page_start('Your account', true);
+page_start('Your account', true, 'narrow', 'account');
+account_header($member, 'overview');
 ?>
-<h1 class="h1-small">Hello, <?= e($member['name']) ?></h1>
-<?php if ($member['access_until'] === null): ?>
-  <p class="notice">You have no active subscription.</p>
-<?php elseif ((int)$member['active'] === 1): ?>
-  <p class="notice">Your subscription is active until <?= e(date('d/m/Y', strtotime($member['access_until']))) ?>.</p>
-<?php else: ?>
-  <p class="notice notice-error" role="alert">Your subscription ended on <?= e(date('d/m/Y', strtotime($member['access_until']))) ?>.</p>
-<?php endif; ?>
-<?php if ($endsSoon): ?>
-  <p><a class="btn" href="/order.php?plan=<?= e($renewPlan) ?>">Renew your subscription</a></p>
-<?php endif; ?>
+<section class="card">
+  <h2>Subscription</h2>
+  <?php if ($member['access_until'] === null): ?>
+    <p class="notice notice-info">You have no active subscription.</p>
+  <?php elseif ((int)$member['active'] === 1): ?>
+    <p class="notice">Your subscription is active until <?= e(date('d/m/Y', strtotime($member['access_until']))) ?>.</p>
+  <?php else: ?>
+    <p class="notice notice-error" role="alert">Your subscription ended on <?= e(date('d/m/Y', strtotime($member['access_until']))) ?>.</p>
+  <?php endif; ?>
+  <?php if ($endsSoon): ?>
+    <a class="btn" href="/order.php?plan=<?= e($renewPlan) ?>">Renew your subscription</a>
+  <?php elseif ($member['access_until'] === null): ?>
+    <a class="btn btn-quiet" href="/index.html#pricing">See plans</a>
+  <?php endif; ?>
+</section>
 
-<h2>Your orders</h2>
-<?php if (!$orders): ?><p>No orders yet.</p><?php else: ?>
-<ul class="courses">
-<?php foreach ($orders as $o): ?>
-  <li><span class="c-title"><?= e(PLAN_NAMES[$o['plan']] ?? $o['plan']) ?><?= $o['course'] ? ': ' . e($o['course']) : '' ?></span>
-      <span><?= e(date('d/m/Y', strtotime($o['created_at']))) ?></span>
-      <span><?php if ($o['invoice_number']): ?><a href="/members/invoice.php?n=<?= e($o['invoice_number']) ?>">Invoice <?= e($o['invoice_number']) ?></a><?php endif; ?></span></li>
-<?php endforeach; ?>
-</ul>
-<?php endif; ?>
-
-<p class="stack-top"><a href="/members/profile.php">Your details and privacy</a></p>
-<p><a href="/members/password.php">Change your password</a></p>
-<form method="post" action="/members/logout.php" class="stack-top">
-  <?= csrf_field() ?>
-  <button class="btn btn-quiet" type="submit">Log out</button>
-</form>
+<section class="card">
+  <h2>Orders and invoices</h2>
+  <?php if (!$orders): ?>
+    <p class="sub">No orders yet.</p>
+  <?php else: ?>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Product</th><th>Date</th><th>Invoice</th></tr></thead>
+        <tbody>
+        <?php foreach ($orders as $o): ?>
+          <tr>
+            <td><?= e(PLAN_NAMES[$o['plan']] ?? $o['plan']) ?><?= $o['course'] ? ': ' . e($o['course']) : '' ?></td>
+            <td><?= e(date('d/m/Y', strtotime($o['created_at']))) ?></td>
+            <td><?php if ($o['invoice_number']): ?><a href="/members/invoice.php?n=<?= e($o['invoice_number']) ?>">Invoice <?= e($o['invoice_number']) ?></a><?php else: ?><span class="sub">Being prepared</span><?php endif; ?></td>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+  <?php endif; ?>
+</section>
 <?php page_end();
