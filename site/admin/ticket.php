@@ -18,13 +18,11 @@ $ticket = $loadTicket($id);
 if (!$ticket) {
     http_response_code(404);
     admin_page_start('Ticket not found', $actor, 'tickets');
-    echo '<p class="back-row">
-  <?php if ($fromKanban): ?>
-    <a href="/admin/kanban.php">&larr; Back to Kanban</a> &middot; <a href="/admin/tickets.php">Tickets list</a>
-  <?php else: ?>
-    <a href="/admin/tickets.php">&larr; Back to tickets</a> &middot; <a href="/admin/kanban.php">Open Kanban board</a>
-  <?php endif; ?>
-</p>'
+    echo '<p class="back-row">'
+        . ($fromKanban
+            ? '<a class="btn btn-quiet btn-sm" href="/admin/kanban.php">&larr; Back to Kanban</a><a class="btn btn-quiet btn-sm" href="/admin/tickets.php">Tickets list</a>'
+            : '<a class="btn btn-quiet btn-sm" href="/admin/tickets.php">&larr; Back to tickets</a><a class="btn btn-quiet btn-sm" href="/admin/kanban.php">Open Kanban board</a>')
+        . '</p>'
         . '<div class="card"><h1 class="h1-small">Ticket not found</h1><p class="sub">No ticket matches that ID.</p></div>';
     page_end();
     exit;
@@ -117,9 +115,11 @@ $stageStep = match ($ticket['status']) {
 ?>
 <p class="back-row">
   <?php if ($fromKanban): ?>
-    <a href="/admin/kanban.php">&larr; Back to Kanban</a> &middot; <a href="/admin/tickets.php">Tickets list</a>
+    <a class="btn btn-quiet btn-sm" href="/admin/kanban.php">&larr; Back to Kanban</a>
+    <a class="btn btn-quiet btn-sm" href="/admin/tickets.php">Tickets list</a>
   <?php else: ?>
-    <a href="/admin/tickets.php">&larr; Back to tickets</a> &middot; <a href="/admin/kanban.php">Open Kanban board</a>
+    <a class="btn btn-quiet btn-sm" href="/admin/tickets.php">&larr; Back to tickets</a>
+    <a class="btn btn-quiet btn-sm" href="/admin/kanban.php">Open Kanban board</a>
   <?php endif; ?>
 </p>
 

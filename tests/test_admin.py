@@ -255,3 +255,49 @@ def test_dev_lab_is_admin_only_and_forbids_staff():
     assert site("GET", "/admin/dev.php", jar=member_jar)[0] == 403
     _, staff_jar = login_cli_user("staff")
     assert site("GET", "/admin/dev.php", jar=staff_jar)[0] == 403
+
+
+def test_admin_attention_queue_is_clickable_and_dismissable():
+    admin_email, admin_jar = login_cli_user("admin")
+    pid = f"tr_test_attn_{uuid.uuid4().hex[:8]}"
+    fail_email = f"{MARK}attn-{uuid.uuid4().hex[:6]}@example.test"
+    db(
+        "INSERT INTO payments (id, status, amount_cents, description, metadata, webhook_url, redirect_url) "
+        f"VALUES ('{pid}', 'failed', 18029, 'LoopCasts Yearly test', "
+        f"'{{\"email\":\"{fail_email}\"}}', 'http://n8n:5678/webhook/payment', '/order-done.php?id={pid}')"
+    )
+    try:
+        st, _, html = site("GET", "/admin/", jar=admin_jar)
+        assert st == 200
+        assert f"/pay/checkout.php?id={pid}" in html
+        assert "Inspect checkout" in html
+        assert "Check orders" in html
+        assert 'value="dismiss_failed_payment"' in html
+
+        csrf = get_csrf("/admin/", admin_jar)
+        st_dis, _, after = site("POST", "/admin/index.php", {
+            "csrf": csrf, "action": "dismiss_failed_payment", "payment_id": pid,
+        }, jar=admin_jar)
+        assert st_dis == 200 and f"Dismissed failed/expired payment {pid}" in after
+        assert f"/pay/checkout.php?id={pid}" not in after
+        assert scalar(f"SELECT status FROM payments WHERE id='{pid}'") == "canceled"
+        assert scalar(f"SELECT COUNT(*) FROM audit_log WHERE actor_email='{admin_email}' AND action='payment_dismissed' AND target='payment:{pid}'") == "1"
+    finally:
+        db(f"DELETE FROM payments WHERE id='{pid}'")
+        db(f"DELETE FROM audit_log WHERE target='payment:{pid}'")
+
+
+def test_ticket_404_and_contextual_dev_panels():
+    _, admin_jar = login_cli_user("admin")
+    _, staff_jar = login_cli_user("staff")
+
+    st404, _, html404 = site("GET", "/admin/ticket.php?id=999999&from=kanban", jar=admin_jar)
+    assert st404 == 404
+    assert "<?php" not in html404
+    assert 'class="btn btn-quiet btn-sm" href="/admin/kanban.php"' in html404
+
+    for path in ("/admin/", "/admin/orders.php", "/admin/members.php", "/admin/invoices.php", "/admin/tickets.php"):
+        st_a, _, html_a = site("GET", path, jar=admin_jar)
+        assert st_a == 200 and "dev-controls" in html_a
+        st_s, _, html_s = site("GET", path, jar=staff_jar)
+        assert st_s == 200 and "dev-controls" not in html_s

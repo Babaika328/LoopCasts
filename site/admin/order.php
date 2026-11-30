@@ -16,7 +16,7 @@ $order = $st->fetch();
 if (!$order) {
     http_response_code(404);
     admin_page_start('Order not found', $actor, 'orders');
-    echo '<p class="back-row"><a href="/admin/orders.php">&larr; Back to orders</a></p>'
+    echo '<p class="back-row"><a class="btn btn-quiet btn-sm" href="/admin/orders.php">&larr; Back to orders</a></p>'
         . '<div class="card"><h1 class="h1-small">Order not found</h1><p class="sub">No order matches that ID.</p></div>';
     page_end();
     exit;
@@ -59,7 +59,15 @@ $totalCents = (int)$order['amount_excl_cents'] + (int)$order['vat_cents'];
 
 admin_page_start('Order #' . $order['id'], $actor, 'orders');
 ?>
-<p class="back-row"><a href="/admin/orders.php">&larr; Back to orders</a></p>
+<p class="back-row">
+  <a class="btn btn-quiet btn-sm" href="/admin/orders.php">&larr; Back to orders</a>
+  <?php if ($invoice): ?>
+    <a class="btn btn-quiet btn-sm" href="/admin/invoice.php?n=<?= e($invoice['invoice_number']) ?>">Invoice <?= e($invoice['invoice_number']) ?></a>
+  <?php endif; ?>
+  <?php if ($member): ?>
+    <a class="btn btn-quiet btn-sm" href="/admin/member.php?id=<?= (int)$member['id'] ?>">Member profile</a>
+  <?php endif; ?>
+</p>
 
 <div class="split-head">
   <h1 class="h1-small">Order #<?= (int)$order['id'] ?></h1>

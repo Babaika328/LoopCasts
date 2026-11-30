@@ -10,14 +10,17 @@ $row = preg_match('/^\d{4}-\d{4}$/', $number) ? find_invoice_by_number($number) 
 if (!$row) {
     http_response_code(404);
     admin_page_start('Invoice not found', $actor, 'invoices');
-    echo '<p class="back-row"><a href="/admin/invoices.php">&larr; Back to invoices</a></p>'
+    echo '<p class="back-row"><a class="btn btn-quiet btn-sm" href="/admin/invoices.php">&larr; Back to invoices</a></p>'
         . '<div class="card"><h1 class="h1-small">Invoice not found</h1><p class="sub">No invoice matches that number.</p></div>';
     page_end();
     exit;
 }
 
 admin_page_start('Invoice ' . $number, $actor, 'invoices');
-echo '<p class="back-row no-print"><a href="/admin/invoices.php">&larr; Back to invoices</a></p>';
+echo '<p class="back-row no-print">'
+    . '<a class="btn btn-quiet btn-sm" href="/admin/invoices.php">&larr; Back to invoices</a>'
+    . '<a class="btn btn-quiet btn-sm" href="/admin/order.php?id=' . (int)$row['order_id'] . '">View order #' . (int)$row['order_id'] . '</a>'
+    . '</p>';
 echo render_invoice($row);
 echo '<p class="no-print actions">'
     . '<a class="btn" href="#" id="print-invoice">Print or save as PDF</a>'

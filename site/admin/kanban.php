@@ -143,6 +143,7 @@ admin_page_start('Kanban & AI Triage', $actor, 'kanban');
       <p class="sub">Drag cards across columns or run the 3-profile AI + read-only MCP workflow. Emails are only sent after human approval.</p>
     </div>
     <div class="actions">
+      <a class="btn btn-quiet btn-sm" href="/admin/tickets.php">Tickets list</a>
       <form class="inline-form" method="post" action="/admin/kanban.php">
         <?= csrf_field() ?>
         <button class="btn btn-sm" type="submit" name="action" value="triage_batch">Triage all New (<?= count($cols['new']['rows']) ?>)</button>

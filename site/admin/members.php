@@ -112,5 +112,20 @@ admin_page_start('Members', $actor, 'members');
     </div>
     <?= admin_pager('/admin/members.php', $page, $total, $perPage, ['q' => $q, 'filter' => $filter === 'all' ? '' : $filter, 'sort' => $sort === 'newest' ? '' : $sort]) ?>
   <?php endif; ?>
+
+  <?php if ($actor['role'] === 'admin' && getenv('APP_ENV') !== 'production'): ?>
+    <details class="dev-controls">
+      <summary>Admin dev tools: seed test learners &amp; check renewals</summary>
+      <form class="form" method="post" action="/admin/dev.php">
+        <?= csrf_field() ?>
+        <input type="hidden" name="return_to" value="/admin/members.php">
+        <div class="actions">
+          <button class="btn btn-quiet btn-sm" type="submit" name="action" value="seed_expiring">Create +5d expiring learner</button>
+          <button class="btn btn-quiet btn-sm" type="submit" name="action" value="seed_single_buyer">Create single-course buyer</button>
+          <button class="btn btn-quiet btn-sm" type="submit" name="action" value="check_renewals">Preview due renewals (14d)</button>
+        </div>
+      </form>
+    </details>
+  <?php endif; ?>
 </div>
 <?php page_end();

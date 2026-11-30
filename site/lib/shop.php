@@ -34,4 +34,20 @@ function vat_cents(int $exclCents, string $rule): int
     return $rule === 'reverse_charge' ? 0 : intdiv($exclCents * VAT_PERCENT + 50, 100);
 }
 
+/**
+ * Compute full net/VAT/gross breakdown in integer cents for a given plan and buyer tax profile.
+ */
+function compute_vat(string $plan, string $country, bool $isCompany, string $vatNumber): array
+{
+    $excl = (int)(PLANS[$plan]['cents'] ?? 0);
+    $rule = vat_rule($country, $isCompany, $vatNumber);
+    $vat  = vat_cents($excl, $rule);
+    return [
+        'excl_cents'  => $excl,
+        'vat_rule'    => $rule,
+        'vat_cents'   => $vat,
+        'total_cents' => $excl + $vat,
+    ];
+}
+
 const PLAN_NAMES = ['monthly' => 'Monthly subscription', 'yearly' => 'Yearly subscription', 'team' => 'Team licence', 'single' => 'Single course'];

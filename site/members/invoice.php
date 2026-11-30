@@ -15,12 +15,13 @@ if (!$row) {
     http_response_code(404);   // the same answer for "does not exist" and "belongs to someone else"
     page_start('Invoice not found', true, 'narrow', 'account');
     account_header($member, 'overview');
-    echo '<section class="card"><h2>Invoice not found</h2><p><a href="/members/">&larr; Back to your orders</a></p></section>';
+    echo '<p class="back-row no-print"><a class="btn btn-quiet btn-sm" href="/members/">&larr; Back to your orders</a></p>'
+        . '<section class="card"><h2>Invoice not found</h2><p class="sub">No invoice matches that number for your account.</p></section>';
     page_end();
     exit;
 }
 page_start('Invoice ' . $number, true, 'narrow', 'account');
-echo '<p class="back-row no-print"><a href="/members/">&larr; Back to your orders</a></p>';
+echo '<p class="back-row no-print"><a class="btn btn-quiet btn-sm" href="/members/">&larr; Back to your orders</a></p>';
 echo render_invoice($row);
 echo '<p class="no-print"><a class="btn" href="#" id="print-invoice">Print or save as PDF</a></p>';
 echo '<script src="/print.js"></script>';

@@ -7,6 +7,34 @@ require_once __DIR__ . '/../lib/shop.php';
 $actor = require_staff();
 $pdo = db();
 
+$notice = null;
+$error = null;
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action = (string)($_POST['action'] ?? '');
+    if ($action === 'dismiss_failed_payment') {
+        $actor = require_staff(true);
+        if (!csrf_ok()) {
+            http_response_code(400);
+            $error = 'Your session expired. Reload the page and try again.';
+        } else {
+            $pid = trim((string)($_POST['payment_id'] ?? ''));
+            if (!preg_match('/^tr_[a-zA-Z0-9_-]{3,40}$/', $pid)) {
+                $error = 'Invalid payment ID.';
+            } else {
+                $st = $pdo->prepare("UPDATE payments SET status = 'canceled' WHERE id = :id AND status IN ('failed','expired')");
+                $st->execute([':id' => $pid]);
+                if ($st->rowCount() > 0) {
+                    audit('payment_dismissed', 'payment:' . $pid, 'Cleared from Attention Needed on Dashboard');
+                    $notice = "Dismissed failed/expired payment {$pid} from Needs Attention (status set to canceled for audit history).";
+                } else {
+                    $error = "Payment {$pid} was already resolved or not found.";
+                }
+            }
+        }
+    }
+}
+
 // 5 core business metrics
 $activeMembers = (int)$pdo->query('SELECT COUNT(*) FROM members WHERE access_until IS NOT NULL AND access_until >= CURDATE()')->fetchColumn();
 $totalMembers = (int)$pdo->query('SELECT COUNT(*) FROM members')->fetchColumn();
@@ -50,6 +78,9 @@ admin_page_start('Dashboard', $actor, 'dashboard');
 <h1 class="h1-small">Dashboard</h1>
 <p class="sub">Subscriptions, orders, revenue, the support queue and anything that needs attention.</p>
 
+<?php if ($notice): ?><p class="notice"><?= e($notice) ?></p><?php endif; ?>
+<?php if ($error): ?><p class="notice notice-error" role="alert"><?= e($error) ?></p><?php endif; ?>
+
 <section class="kpi-grid stagger-grid" aria-label="Key business metrics">
   <a class="kpi-card kpi-link" href="/admin/members.php?filter=active">
     <div class="kpi-label">Active members</div>
@@ -82,29 +113,42 @@ admin_page_start('Dashboard', $actor, 'dashboard');
   <div class="split-head">
     <div>
       <h2>Needs attention</h2>
-      <p class="sub">Pending/failed orders and failed or expired payments from the last 30 days.</p>
+      <p class="sub">Actionable issues below: click any order, payment checkout, or ticket to inspect and resolve it directly.</p>
     </div>
-    <?php if ($attentionOrders > 0): ?>
-      <a class="link-sm" href="/admin/orders.php?status=needs_attention">View all order issues &rarr;</a>
-    <?php endif; ?>
+    <div class="actions">
+      <?php if ($needsHumanTickets > 0): ?>
+        <a class="btn btn-quiet btn-sm" href="/admin/kanban.php">Review <?= $needsHumanTickets ?> ticket(s) &rarr;</a>
+      <?php endif; ?>
+      <?php if ($attentionOrders > 0): ?>
+        <a class="btn btn-quiet btn-sm" href="/admin/orders.php?status=needs_attention">Order issues &rarr;</a>
+      <?php endif; ?>
+    </div>
   </div>
   <?php if (!$attentionOrderRows && !$failedPaymentRows): ?>
     <p class="notice">Everything is healthy: zero stuck orders and zero failed payments in the last 30 days.</p>
   <?php else: ?>
     <?php if ($attentionOrderRows): ?>
       <h3>Pending or failed orders</h3>
+      <p class="attention-hint">These orders started processing after checkout but have not completed access provisioning. Inspect the order and resend its n8n webhook if needed.</p>
       <div class="table-wrap">
         <table class="data-table">
-          <thead><tr><th>Order</th><th>Customer</th><th>Plan</th><th class="num">Total</th><th>Status</th><th></th></tr></thead>
+          <thead><tr><th>Order</th><th>Customer</th><th>Plan</th><th class="num">Total</th><th>Status &amp; next step</th><th>Action</th></tr></thead>
           <tbody>
-          <?php foreach ($attentionOrderRows as $o): ?>
+          <?php foreach ($attentionOrderRows as $o):
+            $stepHint = $o['status'] === 'account_pending'
+                ? 'Invoiced, waiting for member account provisioning.'
+                : 'Order processing failed — inspect payment & replay webhook.';
+          ?>
             <tr>
-              <td>#<?= (int)$o['id'] ?></td>
+              <td><a href="/admin/order.php?id=<?= (int)$o['id'] ?>"><strong>#<?= (int)$o['id'] ?></strong></a></td>
               <td><?= e($o['name']) ?><br><span class="sub"><?= e($o['email']) ?></span></td>
               <td><?= e(PLAN_NAMES[$o['plan']] ?? $o['plan']) ?></td>
               <td class="num"><?= e(eur_be((int)$o['amount_excl_cents'] + (int)$o['vat_cents'])) ?></td>
-              <td><?= admin_badge($o['status']) ?></td>
-              <td><a class="link-sm" href="/admin/order.php?id=<?= (int)$o['id'] ?>">Inspect</a></td>
+              <td>
+                <?= admin_badge($o['status']) ?>
+                <div class="attention-hint"><?= e($stepHint) ?></div>
+              </td>
+              <td><a class="btn btn-quiet btn-sm" href="/admin/order.php?id=<?= (int)$o['id'] ?>">Inspect order &rarr;</a></td>
             </tr>
           <?php endforeach; ?>
           </tbody>
@@ -113,21 +157,37 @@ admin_page_start('Dashboard', $actor, 'dashboard');
     <?php endif; ?>
     <?php if ($failedPaymentRows): ?>
       <h3<?= $attentionOrderRows ? ' class="stack-top"' : '' ?>>Failed or expired payments (last 30 days)</h3>
+      <p class="attention-hint">Zero order or invoice was created for these abandoned/failed checkouts. Inspect the payment simulator state, verify whether the customer completed a later order, or dismiss resolved/test items.</p>
       <div class="table-wrap">
         <table class="data-table">
-          <thead><tr><th>Payment ID</th><th>Date</th><th>Customer</th><th>Description</th><th class="num">Amount</th><th>Status</th></tr></thead>
+          <thead><tr><th>Payment ID</th><th>Date</th><th>Customer</th><th>Description</th><th class="num">Amount</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody>
           <?php foreach ($failedPaymentRows as $fp):
             $meta = json_decode((string)($fp['metadata'] ?? ''), true);
-            $fpEmail = is_array($meta) && !empty($meta['email']) ? (string)$meta['email'] : '—';
+            $fpEmail = is_array($meta) && !empty($meta['email']) ? (string)$meta['email'] : '';
           ?>
             <tr>
-              <td class="mono"><?= e($fp['id']) ?></td>
+              <td class="mono"><a href="/pay/checkout.php?id=<?= urlencode((string)$fp['id']) ?>"><?= e($fp['id']) ?></a></td>
               <td><?= e(admin_fmt_dt($fp['created_at'])) ?></td>
-              <td><?= e($fpEmail) ?></td>
+              <td><?= e($fpEmail !== '' ? $fpEmail : '—') ?></td>
               <td><?= e($fp['description']) ?></td>
               <td class="num"><?= e(eur_be((int)$fp['amount_cents'])) ?></td>
               <td><?= admin_badge($fp['status']) ?></td>
+              <td>
+                <div class="actions">
+                  <a class="btn btn-quiet btn-sm" href="/pay/checkout.php?id=<?= urlencode((string)$fp['id']) ?>">Inspect checkout</a>
+                  <?php if ($fpEmail !== ''): ?>
+                    <a class="btn btn-quiet btn-sm" href="/admin/orders.php?q=<?= urlencode($fpEmail) ?>">Check orders</a>
+                  <?php endif; ?>
+                  <?php if ($actor['role'] === 'admin'): ?>
+                    <form class="inline-form" method="post" action="/admin/index.php#attention">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="payment_id" value="<?= e($fp['id']) ?>">
+                      <button class="btn btn-warn btn-sm" type="submit" name="action" value="dismiss_failed_payment">Dismiss</button>
+                    </form>
+                  <?php endif; ?>
+                </div>
+              </td>
             </tr>
           <?php endforeach; ?>
           </tbody>
@@ -141,7 +201,7 @@ admin_page_start('Dashboard', $actor, 'dashboard');
   <section class="card">
     <div class="split-head">
       <h2>Recent orders</h2>
-      <a class="link-sm" href="/admin/orders.php">All orders</a>
+      <a class="btn btn-quiet btn-sm" href="/admin/orders.php">All orders &rarr;</a>
     </div>
     <?php if (!$recentOrders): ?>
       <p class="sub">No orders yet.</p>
@@ -169,7 +229,10 @@ admin_page_start('Dashboard', $actor, 'dashboard');
   <section class="card">
     <div class="split-head">
       <h2>Open tickets</h2>
-      <a class="link-sm" href="/admin/tickets.php">All tickets</a>
+      <div class="actions">
+        <a class="btn btn-quiet btn-sm" href="/admin/kanban.php">Kanban</a>
+        <a class="btn btn-quiet btn-sm" href="/admin/tickets.php">All tickets &rarr;</a>
+      </div>
     </div>
     <?php if (!$recentTickets): ?>
       <p class="sub">No open tickets right now.</p>
@@ -193,4 +256,23 @@ admin_page_start('Dashboard', $actor, 'dashboard');
     <?php endif; ?>
   </section>
 </div>
+
+<?php if ($actor['role'] === 'admin' && getenv('APP_ENV') !== 'production'): ?>
+  <section class="card">
+    <details class="dev-controls">
+      <summary>Admin dev tools: quick live simulations &amp; health checks</summary>
+      <form class="form" method="post" action="/admin/dev.php">
+        <?= csrf_field() ?>
+        <input type="hidden" name="return_to" value="/admin/">
+        <div class="actions">
+          <button class="btn btn-sm" type="submit" name="action" value="pay_be_yearly">Simulate BE Yearly (21% VAT)</button>
+          <button class="btn btn-warn btn-sm" type="submit" name="action" value="pay_failed">Simulate failed payment</button>
+          <button class="btn btn-quiet btn-sm" type="submit" name="action" value="check_renewals">Preview due renewals</button>
+          <button class="btn btn-quiet btn-sm" type="submit" name="action" value="check_versions">Check runtime versions</button>
+          <a class="btn btn-quiet btn-sm" href="/admin/dev.php">Open full Demo Lab &rarr;</a>
+        </div>
+      </form>
+    </details>
+  </section>
+<?php endif; ?>
 <?php page_end();

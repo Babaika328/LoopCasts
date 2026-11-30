@@ -18,7 +18,7 @@ $member = $loadMember($id);
 if (!$member) {
     http_response_code(404);
     admin_page_start('Member not found', $actor, 'members');
-    echo '<p class="back-row"><a href="/admin/members.php">&larr; Back to members</a></p>'
+    echo '<p class="back-row"><a class="btn btn-quiet btn-sm" href="/admin/members.php">&larr; Back to members</a></p>'
         . '<div class="card"><h1 class="h1-small">Member not found</h1><p class="sub">No member matches that ID.</p></div>';
     page_end();
     exit;
@@ -100,7 +100,10 @@ $logs = $auditSt->fetchAll();
 
 admin_page_start('Member: ' . $member['name'], $actor, 'members');
 ?>
-<p class="back-row"><a href="/admin/members.php">&larr; Back to members</a></p>
+<p class="back-row">
+  <a class="btn btn-quiet btn-sm" href="/admin/members.php">&larr; Back to members</a>
+  <a class="btn btn-quiet btn-sm" href="/admin/orders.php?q=<?= urlencode($member['email']) ?>">Member orders</a>
+</p>
 
 <div class="split-head">
   <div>

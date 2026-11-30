@@ -4,7 +4,13 @@
   document.documentElement.classList.add('has-js');
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-  var isLowPower = isCoarse || window.innerWidth < 768
+  var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  var saveData = !!(conn && conn.saveData);
+  var isMobileTouch = isCoarse || window.innerWidth < 768;
+  var isVeryWeak = saveData
+    || (typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency <= 2)
+    || (typeof navigator.deviceMemory === 'number' && navigator.deviceMemory <= 2);
+  var isLowPower = isMobileTouch || isVeryWeak
     || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4)
     || (navigator.deviceMemory && navigator.deviceMemory <= 4);
 
@@ -83,7 +89,9 @@
 
   // 2. Optimized Fluid Bubble & Wave Sparkles (larger radius + visibility gating + cached rect + zero roundRect allocs)
   var canvases = document.querySelectorAll('canvas.sparkle-canvas');
-  if (canvases.length) {
+  if (canvases.length && isVeryWeak) {
+    Array.prototype.forEach.call(canvases, function (canvas) { canvas.hidden = true; });
+  } else if (canvases.length) {
     var pointer = {
       tx: window.innerWidth * 0.5,
       ty: window.innerHeight * 0.5,
@@ -99,21 +107,27 @@
       return !!(ev.target && ev.target.closest && ev.target.closest('header.bar'));
     };
 
-    window.addEventListener('pointermove', function (ev) {
-      if (isOverHeader(ev)) {
-        pointer.active = false;
-        return;
-      }
-      var dvx = ev.clientX - pointer.lastX;
-      var dvy = ev.clientY - pointer.lastY;
-      pointer.lastX = ev.clientX;
-      pointer.lastY = ev.clientY;
-      pointer.vx = Math.max(-24, Math.min(24, pointer.vx * 0.55 + dvx * 0.45));
-      pointer.vy = Math.max(-24, Math.min(24, pointer.vy * 0.55 + dvy * 0.45));
-      pointer.tx = ev.clientX;
-      pointer.ty = ev.clientY;
-      pointer.active = true;
-    }, { passive: true });
+    if (!isMobileTouch) {
+      window.addEventListener('pointermove', function (ev) {
+        if (ev.pointerType === 'touch' || ev.pointerType === 'pen') {
+          pointer.active = false;
+          return;
+        }
+        if (isOverHeader(ev)) {
+          pointer.active = false;
+          return;
+        }
+        var dvx = ev.clientX - pointer.lastX;
+        var dvy = ev.clientY - pointer.lastY;
+        pointer.lastX = ev.clientX;
+        pointer.lastY = ev.clientY;
+        pointer.vx = Math.max(-24, Math.min(24, pointer.vx * 0.55 + dvx * 0.45));
+        pointer.vy = Math.max(-24, Math.min(24, pointer.vy * 0.55 + dvy * 0.45));
+        pointer.tx = ev.clientX;
+        pointer.ty = ev.clientY;
+        pointer.active = true;
+      }, { passive: true });
+    }
 
     document.addEventListener('mouseleave', function () { pointer.active = false; }, { passive: true });
     window.addEventListener('blur', function () { pointer.active = false; }, { passive: true });
@@ -193,9 +207,12 @@
       var t = 0;
       var lastDrawMs = 0;
       var slowFrames = 0;
+      var criticalSlowFrames = 0;
       var drawStride = 1;
+      var disabled = false;
       var draw = function (frameTs) {
         rafId = 0;
+        if (disabled) { return; }
         if (!reduced && (!inView || document.hidden)) { return; }
         var now = typeof frameTs === 'number' ? frameTs : (window.performance ? window.performance.now() : Date.now());
         if (!reduced && lastDrawMs > 0) {
@@ -206,9 +223,20 @@
           }
           if (drawStride === 1 && dt > 38 && dt < 250) {
             slowFrames += 1;
-            if (slowFrames >= 20) { drawStride = 2; }
+            if (slowFrames >= 20) {
+              drawStride = 2;
+              slowFrames = 0;
+            }
+          } else if (drawStride === 2 && dt > 56 && dt < 250) {
+            criticalSlowFrames += 1;
+            if (criticalSlowFrames >= 25) {
+              disabled = true;
+              canvas.hidden = true;
+              return;
+            }
           } else if (dt <= 32) {
             slowFrames = 0;
+            criticalSlowFrames = 0;
           }
         }
         lastDrawMs = now;
@@ -222,7 +250,7 @@
 
         var cx = pointer.tx - rectLeft;
         var cy = pointer.ty - rectTop;
-        var tracking = !reduced && pointer.active && cy > 4 && cy < h + 140 && cx > -220 && cx < w + 220;
+        var tracking = !reduced && !isMobileTouch && pointer.active && cy > 4 && cy < h + 140 && cx > -220 && cx < w + 220;
 
         if (tracking) {
           lastAnchor.x += (cx - lastAnchor.x) * 0.25;
@@ -1060,13 +1088,21 @@
       }
     };
 
+    var setScrubProgress = function (pct) {
+      if (!scrub) { return; }
+      var clamped = Math.max(0, Math.min(100, pct));
+      scrub.style.setProperty('--yt-progress', clamped.toFixed(2) + '%');
+    };
+
     var syncPlayerUI = function () {
       demoPlayer.classList.toggle('is-paused', !playing);
       if (playBtn) {
         playBtn.setAttribute('aria-label', playing ? 'Pause demo preview' : 'Play demo preview');
       }
       if (scrub) {
-        scrub.value = String(Math.round((elapsed / loopDuration) * 1000));
+        var ratio = loopDuration > 0 ? (elapsed / loopDuration) : 0;
+        scrub.value = String(Math.round(ratio * 1000));
+        setScrubProgress(ratio * 100);
       }
       if (timeEl) {
         timeEl.textContent = fmtSec(elapsed) + ' / 0:' + String(loopDuration);
@@ -1186,7 +1222,9 @@
     }
     if (scrub) {
       scrub.addEventListener('input', function () {
-        elapsed = (Number(scrub.value) / 1000) * loopDuration;
+        var pct = Number(scrub.value) / 10;
+        setScrubProgress(pct);
+        elapsed = (pct / 100) * loopDuration;
         syncPlayerUI();
         drawDemoFrame();
       });
@@ -1478,7 +1516,7 @@
     var msg = form.getAttribute('data-confirm');
     if (msg) {
       ev.preventDefault();
-      askConfirm(msg, form.getAttribute('data-confirm-danger') === '1', form, null);
+      askConfirm(msg, form.getAttribute('data-confirm-danger') === '1', form, ev.submitter || null);
     }
   });
 

@@ -84,7 +84,10 @@ admin_page_start('Tickets', $actor, 'tickets');
       <h1 class="h1-small">Support &amp; request queue</h1>
       <p class="sub">Profile cancellation/deletion requests, web messages, and support emails waiting for human review.</p>
     </div>
-    <span class="sub"><?= $total ?> tickets</span>
+    <div class="actions">
+      <span class="sub"><?= $total ?> tickets</span>
+      <a class="btn btn-quiet btn-sm" href="/admin/kanban.php">Open Kanban board</a>
+    </div>
   </div>
 
   <div class="pill-group queue-pills" role="navigation" aria-label="Quick queue filters">
@@ -158,6 +161,21 @@ admin_page_start('Tickets', $actor, 'tickets');
       </table>
     </div>
     <?= admin_pager('/admin/tickets.php', $page, $total, $perPage, ['q' => $q, 'status' => $status, 'source' => $source === 'all' ? '' : $source, 'category' => $category, 'sort' => $sort === 'newest' ? '' : $sort]) ?>
+  <?php endif; ?>
+
+  <?php if ($actor['role'] === 'admin' && getenv('APP_ENV') !== 'production'): ?>
+    <details class="dev-controls">
+      <summary>Admin dev tools: test AI triage, prompt injection &amp; MCP refusal</summary>
+      <form class="form" method="post" action="/admin/dev.php">
+        <?= csrf_field() ?>
+        <input type="hidden" name="return_to" value="/admin/tickets.php">
+        <div class="actions">
+          <button class="btn btn-sm" type="submit" name="action" value="seed_support_triage">Create &amp; triage NL ticket</button>
+          <button class="btn btn-quiet btn-sm" type="submit" name="action" value="ai_test_injection">Test phishing + injection</button>
+          <button class="btn btn-quiet btn-sm" type="submit" name="action" value="mcp_test_refusal">Test MCP refusal (-32601)</button>
+        </div>
+      </form>
+    </details>
   <?php endif; ?>
 </div>
 <?php page_end();
