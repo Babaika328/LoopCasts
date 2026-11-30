@@ -7,6 +7,10 @@ $pdo = db();
 
 $q = trim((string)($_GET['q'] ?? ''));
 $actionFilter = trim((string)($_GET['action'] ?? ''));
+$days = (string)($_GET['days'] ?? '');
+if (!in_array($days, ['today', '7', '30'], true)) {
+    $days = '';
+}
 $page = max(1, (int)($_GET['page'] ?? 1));
 $perPage = 30;
 
@@ -26,6 +30,13 @@ if ($q !== '') {
 if ($actionFilter !== '') {
     $where[] = 'action = :action';
     $params[':action'] = $actionFilter;
+}
+if ($days === 'today') {
+    $where[] = 'DATE(created_at) = CURDATE()';
+} elseif ($days === '7') {
+    $where[] = 'created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)';
+} elseif ($days === '30') {
+    $where[] = 'created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)';
 }
 $whereSql = $where ? ('WHERE ' . implode(' AND ', $where)) : '';
 
@@ -53,7 +64,7 @@ admin_page_start('Audit log', $actor, 'audit');
     <span class="sub"><?= $total ?> entries</span>
   </div>
 
-  <form class="filter-bar" method="get" action="/admin/audit.php">
+  <form class="filter-bar" method="get" action="/admin/audit.php" data-auto-filter>
     <input type="search" name="q" value="<?= e($q) ?>" placeholder="Search actor, action, target, details, IP">
     <select name="action" aria-label="Filter by action">
       <option value="">All actions</option>
@@ -61,8 +72,14 @@ admin_page_start('Audit log', $actor, 'audit');
         <option value="<?= e($act) ?>"<?= $actionFilter === $act ? ' selected' : '' ?>><?= e($act) ?></option>
       <?php endforeach; ?>
     </select>
-    <button class="btn btn-sm" type="submit">Filter</button>
-    <?php if ($q !== '' || $actionFilter !== ''): ?>
+    <select name="days" aria-label="Filter by date range">
+      <option value="">All dates</option>
+      <option value="today"<?= $days === 'today' ? ' selected' : '' ?>>Today</option>
+      <option value="7"<?= $days === '7' ? ' selected' : '' ?>>Last 7 days</option>
+      <option value="30"<?= $days === '30' ? ' selected' : '' ?>>Last 30 days</option>
+    </select>
+    <button class="btn btn-quiet btn-sm filter-submit" type="submit">Apply</button>
+    <?php if ($q !== '' || $actionFilter !== '' || $days !== ''): ?>
       <a class="link-sm" href="/admin/audit.php">Reset</a>
     <?php endif; ?>
   </form>
@@ -89,7 +106,7 @@ admin_page_start('Audit log', $actor, 'audit');
         </tbody>
       </table>
     </div>
-    <?= admin_pager('/admin/audit.php', $page, $total, $perPage, ['q' => $q, 'action' => $actionFilter]) ?>
+    <?= admin_pager('/admin/audit.php', $page, $total, $perPage, ['q' => $q, 'action' => $actionFilter, 'days' => $days]) ?>
   <?php endif; ?>
 </div>
 <?php page_end();

@@ -221,3 +221,19 @@ def test_the_forgot_password_email_arrives_and_its_link_works():
     assert "Choose a new password" in mails[0]["html"] and f"token={token}" in mails[0]["html"] and "background:#111111" in mails[0]["html"]
     assert set_password(token, "Fresh-Start-42!")[0] == 302
     assert login(email, "Fresh-Start-42!")[0][0] == 302
+
+
+def test_member_courses_video_library_and_active_order_notice():
+    assert site("GET", "/members/courses.php")[0] == 302
+
+    email, jar = logged_in_member("yearly")
+    status, _, body = site("GET", "/members/courses.php", jar=jar)
+    assert status == 200 and "Video player placeholder" in body and "Unlocked" in body
+
+    order_status, _, order_body = site("GET", "/order.php", jar=jar)
+    assert order_status == 200 and "already have an active subscription" in order_body
+
+    single_email, _ = new_member("single", course="Cron and schedulers")
+    (_, _, _), sjar = login(single_email, GOOD)
+    s_status, _, s_body = site("GET", "/members/courses.php", jar=sjar)
+    assert s_status == 200 and "Watching now" in s_body and "Cron and schedulers" in s_body and "Locked" in s_body

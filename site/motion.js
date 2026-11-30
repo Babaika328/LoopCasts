@@ -24,7 +24,7 @@
         i += 1;
         textNode.nodeValue = full.slice(0, i);
         if (i < full.length) {
-          window.setTimeout(tick, 46);
+          window.setTimeout(tick, 34);
         } else {
           window.setTimeout(function () { cursor.classList.add('is-done'); }, 1800);
         }
@@ -112,9 +112,9 @@
         : ['#4285f4', '#ea4335', '#fbbc05', '#34a853', '#4285f4', '#ea4335', '#fbbc05', '#34a853', '#8b5cf6', '#f97316'];
 
       var subtle = canvas.classList.contains('sparkle-subtle');
-      // 480 particles on landing/CTA (140 on subtle auth backgrounds) spread across the screen
+      // 560 particles on landing/CTA (180 on wide auth backgrounds) spread across the viewport
       var particles = [];
-      var count = subtle ? 140 : 480;
+      var count = subtle ? 180 : 560;
       for (var k = 0; k < count; k++) {
         var gx = ((k * 0.6180339887) % 1);
         var gy = ((k + 0.5) / count);
@@ -202,6 +202,9 @@
         var breath = 1 + 0.13 * Math.sin(t * 0.022);
         var pointerSpeed = Math.sqrt(pointer.vx * pointer.vx + pointer.vy * pointer.vy);
         var activeBoost = tracking ? (1 + Math.min(0.85, pointerSpeed * 0.05)) : 1;
+        var dragSpd = Math.sqrt(bubble.vx * bubble.vx + bubble.vy * bubble.vy);
+        var dragAng = Math.atan2(bubble.vy, bubble.vx);
+        var dragMag = dragSpd > 0.2 ? Math.min(1, dragSpd / 6) : 0;
 
         for (var j = 0; j < particles.length; j++) {
           var p = particles[j];
@@ -219,14 +222,16 @@
           var d = Math.sqrt(dx * dx + dy * dy) || 1;
           var ang = Math.atan2(dy, dx);
 
-          // Slowly and continuously morphing non-circular organic bubble boundary with deeper breath
+          // Fluid slime-like multi-lobe boundary that squishes & stretches with cursor velocity
           var morph = 1
-            + 0.24 * Math.sin(ang * 2 + t * 0.006)
-            + 0.17 * Math.cos(ang * 3 - t * 0.0045)
-            + 0.12 * Math.sin(ang * 4 + t * 0.0075)
-            + 0.09 * Math.cos(ang * 5 - t * 0.0035);
-          var R = baseR * morph * breath;
-          var band = Math.exp(-Math.pow((d - R * 0.52) / (R * 0.58), 2));
+            + 0.34 * Math.sin(ang * 2 + t * 0.008)
+            + 0.24 * Math.cos(ang * 3 - t * 0.0063 + Math.sin(t * 0.011))
+            + 0.18 * Math.sin(ang * 4 + t * 0.0107)
+            + 0.14 * Math.cos(ang * 5 - t * 0.0051)
+            + 0.10 * Math.sin(ang * 7 + t * 0.0089);
+          var dragStretch = dragMag > 0 ? (1 + 0.22 * Math.cos(ang - dragAng) * dragMag) : 1;
+          var R = baseR * morph * dragStretch * breath;
+          var band = Math.exp(-Math.pow((d - R * 0.38) / (R * 0.65), 2));
           var inZone = d < R * 1.55;
           var waveCrest = Math.sin(d * 0.022 - t * 0.032 + ang * 2);
 
@@ -234,11 +239,11 @@
             var nxDir = dx / d;
             var nyDir = dy / d;
             if (inZone) {
-              // Gentle anchor retention + strong elastic pull toward morphed wave crest
+              // Gentle anchor retention + strong elastic pull toward morphed slime wave
               p.vx += (hx - p.x) * 0.008;
               p.vy += (hy - p.y) * 0.008;
 
-              var crestR = R * 0.54 + Math.sin(ang * 3 - t * 0.016) * 18;
+              var crestR = R * 0.42 + Math.sin(ang * 3 - t * 0.016) * 20;
               var zoneFade = 1 - d / (R * 1.55);
               var radialForce = (crestR - d) * 0.017 * zoneFade * activeBoost + waveCrest * 0.42 * zoneFade;
               p.vx += nxDir * radialForce - nyDir * 0.15 * zoneFade;
@@ -249,9 +254,9 @@
                 p.vx += pointer.vx * wake;
                 p.vy += pointer.vy * wake;
               }
-              // Minimal inner eye cushion so sparkles wrap closely around cursor
-              if (d < 22) {
-                var pushOut = (1 - d / 22) * 0.35;
+              // Tight inner cushion so sparkles hug right around the cursor
+              if (d < 10) {
+                var pushOut = (1 - d / 10) * 0.18;
                 p.vx += nxDir * pushOut;
                 p.vy += nyDir * pushOut;
               }
@@ -529,8 +534,8 @@
           var rect = el.getBoundingClientRect();
           var elCenter = rect.top + rect.height * 0.5;
           var dist = Math.abs(elCenter - vh * 0.5);
-          var plateau = mode === 'dark' ? vh * 0.16 : vh * 0.12;
-          var span = mode === 'stage' ? vh * 0.62 : (mode === 'dark' ? vh * 0.72 : vh * 0.66);
+          var plateau = mode === 'dark' ? vh * 0.08 : vh * 0.05;
+          var span = mode === 'stage' ? vh * 0.54 : (mode === 'dark' ? vh * 0.62 : vh * 0.56);
           var raw = Math.max(0, Math.min(1, 1 - Math.max(0, dist - plateau) / Math.max(200, span)));
           var eased = raw * raw * (3 - 2 * raw);
           el.style.setProperty('--scroll-p', eased.toFixed(4));
@@ -681,8 +686,9 @@
     btn.addEventListener('click', function () {
       var show = input.type === 'password';
       input.type = show ? 'text' : 'password';
-      btn.textContent = show ? 'Hide' : 'Show';
+      btn.classList.toggle('is-showing', show);
       btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+      btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
     });
   });
 
@@ -754,6 +760,101 @@
         if (payMsg) { payMsg.textContent = 'Payment confirmed! Taking you to your order\u2026'; }
       }, 1150);
     }
+  }
+
+  // 11. Ghent studio milestones, member course video playlist, admin auto-filter, & quick ticket templates
+  var milestoneBox = document.querySelector('[data-milestones]');
+  if (milestoneBox) {
+    var mTabs = milestoneBox.querySelectorAll('[data-milestone]');
+    var mDetail = document.getElementById('milestone-detail');
+    var selectMilestone = function (tab) {
+      Array.prototype.forEach.call(mTabs, function (t) {
+        var active = t === tab;
+        t.classList.toggle('is-active', active);
+        t.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      if (mDetail) {
+        var tone = tab.getAttribute('data-milestone-tone') || 'b';
+        mDetail.textContent = tab.getAttribute('data-milestone-text') || '';
+        mDetail.className = 'milestone-detail tone-' + tone;
+      }
+    };
+    Array.prototype.forEach.call(mTabs, function (tab) {
+      tab.addEventListener('click', function () { selectMilestone(tab); });
+      tab.addEventListener('mouseenter', function () { selectMilestone(tab); });
+    });
+  }
+
+  var lessonBtns = document.querySelectorAll('[data-lesson-btn]');
+  if (lessonBtns.length) {
+    var pTitle = document.getElementById('player-title');
+    var pDur = document.getElementById('player-duration');
+    var pSum = document.getElementById('player-summary');
+    Array.prototype.forEach.call(lessonBtns, function (btn) {
+      btn.addEventListener('click', function () {
+        Array.prototype.forEach.call(lessonBtns, function (b) { b.classList.toggle('is-active', b === btn); });
+        if (pTitle) { pTitle.textContent = btn.getAttribute('data-lesson-title') || ''; }
+        if (pDur) { pDur.textContent = btn.getAttribute('data-lesson-duration') || ''; }
+        if (pSum) { pSum.textContent = btn.getAttribute('data-lesson-summary') || ''; }
+      });
+    });
+  }
+
+  var autoForms = document.querySelectorAll('form[data-auto-filter]');
+  if (autoForms.length) {
+    if (window.sessionStorage) {
+      try {
+        var saved = JSON.parse(window.sessionStorage.getItem('lc_admin_focus') || 'null');
+        if (saved && saved.path === window.location.pathname && saved.name) {
+          var restoreEl = document.querySelector('form[data-auto-filter] [name="' + saved.name + '"]');
+          if (restoreEl) {
+            restoreEl.focus();
+            if (typeof restoreEl.setSelectionRange === 'function' && typeof saved.pos === 'number') {
+              restoreEl.setSelectionRange(saved.pos, saved.pos);
+            }
+          }
+          window.sessionStorage.removeItem('lc_admin_focus');
+        }
+      } catch (err) { /* ignore storage parse issues */ }
+    }
+    Array.prototype.forEach.call(autoForms, function (form) {
+      var debounceTimer = null;
+      var submitWithFocus = function (el) {
+        if (window.sessionStorage && el && el.name) {
+          var pos = typeof el.selectionStart === 'number' ? el.selectionStart : null;
+          window.sessionStorage.setItem('lc_admin_focus', JSON.stringify({
+            path: window.location.pathname,
+            name: el.name,
+            pos: pos
+          }));
+        }
+        form.submit();
+      };
+      form.addEventListener('change', function (ev) {
+        if (ev.target && ev.target.tagName === 'SELECT') {
+          submitWithFocus(ev.target);
+        }
+      });
+      var searchInputs = form.querySelectorAll('input[type="search"]');
+      Array.prototype.forEach.call(searchInputs, function (inp) {
+        inp.addEventListener('input', function () {
+          if (debounceTimer) { window.clearTimeout(debounceTimer); }
+          debounceTimer = window.setTimeout(function () { submitWithFocus(inp); }, 350);
+        });
+      });
+    });
+  }
+
+  var fillBtns = document.querySelectorAll('[data-fill-reply]');
+  if (fillBtns.length) {
+    var replyBox = document.getElementById('reply');
+    Array.prototype.forEach.call(fillBtns, function (btn) {
+      btn.addEventListener('click', function () {
+        if (!replyBox) { return; }
+        replyBox.value = (btn.getAttribute('data-fill-reply') || '').replace(/\\n/g, '\n');
+        replyBox.focus();
+      });
+    });
   }
 
   // 6. Accessible confirmation modal for forms/buttons with [data-confirm]

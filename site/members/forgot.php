@@ -33,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-page_start('Forgot your password', false, '', 'login');
+page_start('Forgot your password', false, 'full', 'login');
 ?>
 <div class="auth-stage">
   <canvas class="sparkle-canvas sparkle-subtle" data-theme="light" aria-hidden="true"></canvas>

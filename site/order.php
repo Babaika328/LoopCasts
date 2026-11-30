@@ -98,6 +98,16 @@ echo checkout_steps(1);
     <h1 class="h1-small">Order: <?= e($plan['name']) ?></h1>
     <p class="sub"><?= e($plan['price']) ?>, excluding VAT. <?= e($plan['note']) ?> <a href="/index.html#pricing">Change plan</a></p>
 
+<?php if ($member && $member['access_until'] !== null && (int)$member['active'] === 1): ?>
+    <div class="notice notice-info">
+      <p><strong>You already have an active subscription until <?= e(date('d/m/Y', strtotime($member['access_until']))) ?></strong> with full access to all LoopCasts courses.</p>
+      <div class="actions">
+        <a class="btn btn-sm" href="/members/courses.php">Go to your video library &rarr;</a>
+        <span class="sub">Ordering again extends your access date or lets you purchase a Team licence.</span>
+      </div>
+    </div>
+<?php endif; ?>
+
 <?php if ($limited): ?>
     <p class="notice notice-error" role="alert">Too many orders from this address. Please try again in 15 minutes.</p>
 <?php endif; ?>

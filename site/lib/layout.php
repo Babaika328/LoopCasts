@@ -42,7 +42,9 @@ function page_start(string $title, bool $noCache = false, string $width = 'narro
             . '<a class="btn btn-sm" href="/index.html#pricing">Get started</a>';
     }
 
-    $mainClass = 'wrap section' . ($width === 'wide' ? ' wide' : ($width === 'narrow' ? ' narrow' : ''));
+    $mainClass = $width === 'full'
+        ? 'auth-main'
+        : ('wrap section' . ($width === 'wide' ? ' wide' : ($width === 'narrow' ? ' narrow' : '')));
     echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
         . '<title>' . e($title) . ': LoopCasts</title><link rel="stylesheet" href="/style.css"></head><body>'
         . '<a class="skip" href="#main">Skip to content</a>'
@@ -64,6 +66,7 @@ function account_header(array $member, string $active): void
 {
     $tabs = [
         'overview' => ['/members/', 'Overview'],
+        'courses'  => ['/members/courses.php', 'Courses & videos'],
         'profile'  => ['/members/profile.php', 'Profile & privacy'],
         'password' => ['/members/password.php', 'Password'],
     ];
@@ -84,6 +87,18 @@ function checkout_steps(int $current): string
         $html .= '<li' . ($cls ? ' class="' . $cls . '"' : '') . ($n === $current ? ' aria-current="step"' : '') . '>' . $n . '. ' . $label . '</li>';
     }
     return $html . '</ol>';
+}
+
+// Accessible password visibility button with dual-state SVG eye icon (toggled by /motion.js).
+function pw_toggle_button(string $targetId): string
+{
+    return '<button class="pw-toggle" type="button" data-toggle-password="' . e($targetId) . '" aria-label="Show password" aria-pressed="false">'
+        . '<svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        . '<path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>'
+        . '<svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        . '<path d="M17.9 17.9A10.1 10.1 0 0 1 12 19c-6.2 0-10-7-10-7a18.5 18.5 0 0 1 5.1-5.9M9.9 4.2A9.8 9.8 0 0 1 12 5c6.2 0 10 7 10 7a18.5 18.5 0 0 1-2.6 3.7"/>'
+        . '<path d="M14.1 14.1a3 3 0 0 1-4.2-4.2"/><line x1="2" y1="2" x2="22" y2="22"/></svg>'
+        . '</button>';
 }
 
 function page_end(): void

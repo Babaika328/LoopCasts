@@ -80,8 +80,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 admin_page_start('Ticket #' . $ticket['id'], $actor, 'tickets');
+
+$linkedMember = null;
+if (!empty($ticket['member_id'])) {
+    $mSt = $pdo->prepare(
+        'SELECT id, name, email, access_until, (access_until IS NOT NULL AND access_until >= CURDATE()) AS is_active,
+                (SELECT COUNT(*) FROM orders WHERE email = m.email) AS order_count
+         FROM members m WHERE m.id = :mid'
+    );
+    $mSt->execute([':mid' => (int)$ticket['member_id']]);
+    $linkedMember = $mSt->fetch() ?: null;
+}
+
+$stageStep = match ($ticket['status']) {
+    'new' => 1,
+    'drafted', 'needs_human' => 3,
+    'approved', 'sent', 'rejected', 'closed' => 4,
+    default => 2,
+};
 ?>
 <p class="back-row"><a href="/admin/tickets.php">&larr; Back to tickets</a></p>
+
+<ol class="steps" aria-label="Ticket workflow status">
+  <?php foreach ([1 => '1. Received', 2 => '2. Triage / Draft', 3 => '3. Human review', 4 => '4. Resolved'] as $sn => $sl):
+    $cls = $sn < $stageStep ? 'done' : ($sn === $stageStep ? 'current' : '');
+  ?>
+    <li<?= $cls ? ' class="' . $cls . '"' : '' ?>><?= $sl ?></li>
+  <?php endforeach; ?>
+</ol>
 
 <div class="split-head">
   <div>
@@ -119,6 +145,25 @@ admin_page_start('Ticket #' . $ticket['id'], $actor, 'tickets');
         <?php endif; ?>
       </dd>
     </dl>
+    <?php if ($linkedMember): ?>
+      <div class="summary">
+        <h3>Member context</h3>
+        <dl class="facts">
+          <dt>Name</dt><dd><?= e($linkedMember['name']) ?></dd>
+          <dt>Subscription</dt>
+          <dd>
+            <?php if ($linkedMember['access_until'] === null): ?>
+              <?= admin_badge('no_subscription') ?>
+            <?php elseif ((int)$linkedMember['is_active'] === 1): ?>
+              <?= admin_badge('active') ?> until <?= e(admin_fmt_date($linkedMember['access_until'])) ?>
+            <?php else: ?>
+              <?= admin_badge('expired') ?> (<?= e(admin_fmt_date($linkedMember['access_until'])) ?>)
+            <?php endif; ?>
+          </dd>
+          <dt>Orders</dt><dd><?= (int)$linkedMember['order_count'] ?></dd>
+        </dl>
+      </div>
+    <?php endif; ?>
     <h3 class="stack-top">Message text</h3>
     <div class="ticket-body"><?= e($ticket['body']) ?></div>
   </section>
@@ -126,6 +171,11 @@ admin_page_start('Ticket #' . $ticket['id'], $actor, 'tickets');
   <section class="card">
     <h2>Human review &amp; reply</h2>
     <p class="sub">AI drafts never leave the system without human approval here.</p>
+    <div class="actions stack-top-sm">
+      <button class="btn btn-quiet btn-sm" type="button" data-fill-reply="Hi,\n\nThank you for contacting LoopCasts in Ghent. We received your message and our team is looking into it now.\n\nBest regards,\nLoopCasts Support">Template: Acknowledge</button>
+      <button class="btn btn-quiet btn-sm" type="button" data-fill-reply="Hi,\n\nYou can view and print any of your LoopCasts invoices anytime by logging in at /members/.\n\nLet us know if you need an updated VAT detail on file.\n\nBest regards,\nMarieke · LoopCasts BV">Template: Invoice help</button>
+      <button class="btn btn-quiet btn-sm" type="button" data-fill-reply="Hi,\n\nWe have processed your cancellation request as asked. You keep access until the end of your current paid period and will not be billed again.\n\nBest regards,\nLotte · LoopCasts Support">Template: Cancellation</button>
+    </div>
     <form class="form" method="post" action="/admin/ticket.php?id=<?= (int)$ticket['id'] ?>">
       <?= csrf_field() ?>
       <input type="hidden" name="id" value="<?= (int)$ticket['id'] ?>">

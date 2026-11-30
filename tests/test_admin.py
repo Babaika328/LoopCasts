@@ -222,6 +222,12 @@ def test_admin_forms_require_csrf():
 
 def test_admin_pages_enforce_strict_csp_and_no_inline_script_or_style():
     _, admin_jar = login_cli_user("admin")
+    status, _, dash = site("GET", "/admin/", jar=admin_jar)
+    assert status == 200 and 'id="attention"' in dash and 'href="/admin/orders.php' in dash
+
+    _, _, invs = site("GET", "/admin/invoices.php", jar=admin_jar)
+    assert '<select name="month"' in invs and 'type="month"' not in invs
+
     for path in ("/admin/", "/admin/orders.php", "/admin/members.php", "/admin/invoices.php", "/admin/revenue.php", "/admin/tickets.php", "/admin/audit.php"):
         status, headers, body = site("GET", path, jar=admin_jar)
         assert status == 200, path

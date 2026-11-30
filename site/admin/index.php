@@ -24,6 +24,17 @@ $needsHumanTickets = (int)$pdo->query("SELECT COUNT(*) FROM tickets WHERE status
 $attentionOrders = (int)$pdo->query("SELECT COUNT(*) FROM orders WHERE status IN ('failed','account_pending')")->fetchColumn();
 $failedPayments = (int)$pdo->query("SELECT COUNT(*) FROM payments WHERE status IN ('failed','expired') AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)")->fetchColumn();
 
+$attentionOrderRows = $pdo->query(
+    "SELECT id, created_at, name, email, plan, amount_excl_cents, vat_cents, status
+     FROM orders WHERE status IN ('failed','account_pending') ORDER BY id DESC LIMIT 10"
+)->fetchAll();
+
+$failedPaymentRows = $pdo->query(
+    "SELECT id, amount_cents, description, status, created_at, metadata
+     FROM payments WHERE status IN ('failed','expired') AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+     ORDER BY created_at DESC LIMIT 10"
+)->fetchAll();
+
 $recentOrders = $pdo->query(
     'SELECT o.id, o.created_at, o.name, o.email, o.plan, o.amount_excl_cents, o.vat_cents, o.status, i.invoice_number
      FROM orders o LEFT JOIN invoices i ON i.order_id = o.id ORDER BY o.id DESC LIMIT 5'
@@ -40,31 +51,90 @@ admin_page_start('Dashboard', $actor, 'dashboard');
 <p class="sub">Subscriptions, orders, revenue, the support queue and anything that needs attention.</p>
 
 <section class="kpi-grid stagger-grid" aria-label="Key business metrics">
-  <article class="kpi-card">
+  <a class="kpi-card kpi-link" href="/admin/members.php?filter=active">
     <div class="kpi-label">Active members</div>
     <div class="kpi-value" data-count-to="<?= $activeMembers ?>"><?= $activeMembers ?></div>
-    <p class="kpi-sub"><?= $totalMembers ?> total &middot; <?= $expiredMembers ?> expired</p>
-  </article>
-  <article class="kpi-card">
+    <p class="kpi-sub"><?= $totalMembers ?> total &middot; <?= $expiredMembers ?> expired &rarr;</p>
+  </a>
+  <a class="kpi-card kpi-link" href="/admin/orders.php?month=<?= e(date('Y-m')) ?>">
     <div class="kpi-label">Orders this month</div>
     <div class="kpi-value" data-count-to="<?= $ordersMonth ?>"><?= $ordersMonth ?></div>
-    <p class="kpi-sub"><?= $ordersTotal ?> orders all time</p>
-  </article>
-  <article class="kpi-card">
+    <p class="kpi-sub"><?= $ordersTotal ?> orders all time &rarr;</p>
+  </a>
+  <a class="kpi-card kpi-link" href="/admin/revenue.php">
     <div class="kpi-label">Revenue this month</div>
     <div class="kpi-value"><?= e(eur_be($revMonthCents)) ?></div>
-    <p class="kpi-sub"><?= e(eur_be($revTotalCents)) ?> invoiced all time</p>
-  </article>
-  <article class="kpi-card kpi-card-warn">
+    <p class="kpi-sub"><?= e(eur_be($revTotalCents)) ?> invoiced all time &rarr;</p>
+  </a>
+  <a class="kpi-card kpi-card-warn kpi-link" href="/admin/tickets.php?status=open">
     <div class="kpi-label">Open tickets</div>
     <div class="kpi-value" data-count-to="<?= $openTickets ?>"><?= $openTickets ?></div>
-    <p class="kpi-sub"><?= $needsHumanTickets ?> waiting for human review</p>
-  </article>
-  <article class="kpi-card kpi-card-danger">
+    <p class="kpi-sub"><?= $needsHumanTickets ?> waiting for human review &rarr;</p>
+  </a>
+  <a class="kpi-card kpi-card-danger kpi-link" href="#attention">
     <div class="kpi-label">Attention needed</div>
     <div class="kpi-value" data-count-to="<?= $attentionOrders + $failedPayments ?>"><?= $attentionOrders + $failedPayments ?></div>
-    <p class="kpi-sub"><?= $attentionOrders ?> pending/failed orders &middot; <?= $failedPayments ?> failed payments (30d)</p>
-  </article>
+    <p class="kpi-sub"><?= $attentionOrders ?> pending/failed orders &middot; <?= $failedPayments ?> failed payments (30d) &darr;</p>
+  </a>
+</section>
+
+<section class="card<?= ($attentionOrders + $failedPayments) > 0 ? ' card-danger' : '' ?>" id="attention">
+  <div class="split-head">
+    <div>
+      <h2>Needs attention</h2>
+      <p class="sub">Pending/failed orders and failed or expired payments from the last 30 days.</p>
+    </div>
+    <?php if ($attentionOrders > 0): ?>
+      <a class="link-sm" href="/admin/orders.php?status=needs_attention">View all order issues &rarr;</a>
+    <?php endif; ?>
+  </div>
+  <?php if (!$attentionOrderRows && !$failedPaymentRows): ?>
+    <p class="notice">Everything is healthy: zero stuck orders and zero failed payments in the last 30 days.</p>
+  <?php else: ?>
+    <?php if ($attentionOrderRows): ?>
+      <h3>Pending or failed orders</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Order</th><th>Customer</th><th>Plan</th><th class="num">Total</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+          <?php foreach ($attentionOrderRows as $o): ?>
+            <tr>
+              <td>#<?= (int)$o['id'] ?></td>
+              <td><?= e($o['name']) ?><br><span class="sub"><?= e($o['email']) ?></span></td>
+              <td><?= e(PLAN_NAMES[$o['plan']] ?? $o['plan']) ?></td>
+              <td class="num"><?= e(eur_be((int)$o['amount_excl_cents'] + (int)$o['vat_cents'])) ?></td>
+              <td><?= admin_badge($o['status']) ?></td>
+              <td><a class="link-sm" href="/admin/order.php?id=<?= (int)$o['id'] ?>">Inspect</a></td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    <?php endif; ?>
+    <?php if ($failedPaymentRows): ?>
+      <h3<?= $attentionOrderRows ? ' class="stack-top"' : '' ?>>Failed or expired payments (last 30 days)</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Payment ID</th><th>Date</th><th>Customer</th><th>Description</th><th class="num">Amount</th><th>Status</th></tr></thead>
+          <tbody>
+          <?php foreach ($failedPaymentRows as $fp):
+            $meta = json_decode((string)($fp['metadata'] ?? ''), true);
+            $fpEmail = is_array($meta) && !empty($meta['email']) ? (string)$meta['email'] : '—';
+          ?>
+            <tr>
+              <td class="mono"><?= e($fp['id']) ?></td>
+              <td><?= e(admin_fmt_dt($fp['created_at'])) ?></td>
+              <td><?= e($fpEmail) ?></td>
+              <td><?= e($fp['description']) ?></td>
+              <td class="num"><?= e(eur_be((int)$fp['amount_cents'])) ?></td>
+              <td><?= admin_badge($fp['status']) ?></td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    <?php endif; ?>
+  <?php endif; ?>
 </section>
 
 <div class="detail-grid">

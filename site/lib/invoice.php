@@ -53,14 +53,34 @@ function render_invoice(array $r): string
     $to = e($r['company'] ?: $r['name']) . '<br>' . ($r['company'] ? e($r['name']) . '<br>' : '')
         . ($r['vat_number'] ? 'VAT ' . e($r['vat_number']) . '<br>' : '') . e($r['email']);
     $ogm = ogm_reference((string)$r['invoice_number']);
-    return '<article class="invoice">'
-        . '<p class="invoice-seller"><strong>LoopCasts BV</strong><br>Fietsstraat 12 bus 2, 9000 Gent<br>VAT BE 0712.345.678</p>'
+    $issuedDate = e(date('d/m/Y', strtotime($r['issued_on'])));
+    $vatBadge = $reverse ? 'VAT 0% (VAT reverse charged)' : 'Belgian VAT 21%';
+
+    return '<article class="invoice invoice-pro">'
+        . '<div class="invoice-spectrum" aria-hidden="true">'
+        . '<span class="seg-b"></span><span class="seg-r"></span><span class="seg-y"></span>'
+        . '<span class="seg-g"></span><span class="seg-p"></span><span class="seg-o"></span>'
+        . '</div>'
+        . '<div class="invoice-body">'
+        . '<div class="invoice-head">'
+        . '<div class="invoice-seller"><strong>LoopCasts BV</strong><br>Fietsstraat 12 bus 2, 9000 Gent<br>Belgium &middot; VAT BE 0712.345.678</div>'
+        . '<div class="invoice-head-meta">'
+        . '<span class="badge badge-ok">PAID ONLINE</span>'
         . '<h1 class="h1-small invoice-title">Invoice ' . e($r['invoice_number']) . '</h1>'
-        . '<p class="sub">Date: ' . e(date('d/m/Y', strtotime($r['issued_on']))) . ($ogm !== '' ? ' &middot; Structured reference (OGM/VCS): <span class="mono">' . e($ogm) . '</span>' : '') . '</p>'
-        . '<p class="invoice-to"><strong>To</strong><br>' . $to . '</p>'
+        . '<p class="sub">Issued ' . $issuedDate . ($ogm !== '' ? ' &middot; OGM <span class="mono">' . e($ogm) . '</span>' : '') . '</p>'
+        . '</div>'
+        . '</div>'
+        . '<div class="invoice-meta-grid">'
+        . '<div class="invoice-box"><span class="invoice-box-label">Billed to</span><p class="invoice-to">' . $to . '</p></div>'
+        . '<div class="invoice-box"><span class="invoice-box-label">Payment &amp; VAT summary</span>'
+        . '<dl class="facts"><dt>Invoice #</dt><dd class="mono">' . e($r['invoice_number']) . '</dd>'
+        . '<dt>Date</dt><dd>' . $issuedDate . '</dd>'
+        . '<dt>VAT regime</dt><dd>' . $vatBadge . '</dd></dl></div>'
+        . '</div>'
         . '<table class="invoice-table"><thead><tr><th scope="col">Description</th><th scope="col" class="num">Amount (EUR)</th></tr></thead><tbody>'
         . '<tr><td>' . e($lines[$r['plan']] ?? 'LoopCasts') . '</td><td class="num">' . e(eur_be((int)$r['amount_excl_cents'])) . '</td></tr>'
         . '<tr><td>' . ($reverse ? 'VAT 0% (VAT reverse charged)' : 'VAT 21%') . '</td><td class="num">' . e(eur_be((int)$r['vat_cents'])) . '</td></tr>'
-        . '<tr class="total"><td>Total</td><td class="num">' . e(eur_be((int)$r['total_cents'])) . '</td></tr></tbody></table>'
-        . '<p>Paid online. Thank you for learning with LoopCasts!</p></article>';
+        . '<tr class="total"><td>Total (incl. VAT)</td><td class="num">' . e(eur_be((int)$r['total_cents'])) . '</td></tr></tbody></table>'
+        . '<p class="invoice-foot sub">Paid online. Thank you for learning with LoopCasts! Archived for 7 years under Belgian accounting law.</p>'
+        . '</div></article>';
 }

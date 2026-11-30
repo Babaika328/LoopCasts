@@ -31,10 +31,20 @@ account_header($member, 'overview');
   <?php else: ?>
     <p class="notice notice-error" role="alert">Your subscription ended on <?= e(date('d/m/Y', strtotime($member['access_until']))) ?>.</p>
   <?php endif; ?>
-  <?php if ($endsSoon): ?>
-    <a class="btn" href="/order.php?plan=<?= e($renewPlan) ?>">Renew your subscription</a>
+  <?php if ((int)$member['active'] === 1 || $endsSoon): ?>
+    <div class="actions">
+      <?php if ((int)$member['active'] === 1): ?>
+        <a class="btn" href="/members/courses.php">Watch courses &amp; videos &rarr;</a>
+      <?php endif; ?>
+      <?php if ($endsSoon): ?>
+        <a class="btn btn-quiet" href="/order.php?plan=<?= e($renewPlan) ?>">Renew your subscription</a>
+      <?php endif; ?>
+    </div>
   <?php elseif ($member['access_until'] === null): ?>
-    <a class="btn btn-quiet" href="/index.html#pricing">See plans</a>
+    <div class="actions">
+      <a class="btn" href="/members/courses.php">My courses</a>
+      <a class="btn btn-quiet" href="/index.html#pricing">See plans</a>
+    </div>
   <?php endif; ?>
 </section>
 

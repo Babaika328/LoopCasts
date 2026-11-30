@@ -120,7 +120,7 @@ account_header($member, 'profile');
     <div class="field"><label for="password">Your password, to confirm it is you</label>
       <div class="pw-wrap">
         <input id="password" name="password" type="password" autocomplete="current-password">
-        <button class="pw-toggle" type="button" data-toggle-password="password" aria-pressed="false">Show</button>
+        <?= pw_toggle_button('password') ?>
       </div>
     </div>
     <div><button class="btn btn-danger" type="submit">Request deletion</button></div>

@@ -28,7 +28,7 @@ if ($info && $_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-page_start('Choose a password', true, '', 'login');
+page_start('Choose a password', true, 'full', 'login');
 ?>
 <div class="auth-stage">
   <canvas class="sparkle-canvas sparkle-subtle" data-theme="light" aria-hidden="true"></canvas>
@@ -48,7 +48,7 @@ page_start('Choose a password', true, '', 'login');
         <div class="field"><label for="password">New password</label>
           <div class="pw-wrap">
             <input id="password" name="password" type="password" autocomplete="new-password">
-            <button class="pw-toggle" type="button" data-toggle-password="password" aria-pressed="false">Show</button>
+            <?= pw_toggle_button('password') ?>
           </div>
           <ul class="pw-rules" data-pw-strength="password" aria-live="polite">
             <li data-rule="len">8+ chars</li>
@@ -60,7 +60,7 @@ page_start('Choose a password', true, '', 'login');
         <div class="field"><label for="password_again">Repeat the password</label>
           <div class="pw-wrap">
             <input id="password_again" name="password_again" type="password" autocomplete="new-password">
-            <button class="pw-toggle" type="button" data-toggle-password="password_again" aria-pressed="false">Show</button>
+            <?= pw_toggle_button('password_again') ?>
           </div>
         </div>
         <button class="btn btn-block" type="submit">Save password</button>

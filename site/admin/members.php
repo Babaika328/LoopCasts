@@ -10,6 +10,12 @@ $filter = (string)($_GET['filter'] ?? 'all');
 if (!in_array($filter, ['all', 'active', 'expired', 'no_sub', 'staff_admin'], true)) {
     $filter = 'all';
 }
+$sort = (string)($_GET['sort'] ?? 'newest');
+$orderSql = match ($sort) {
+    'name_asc'    => 'name ASC, id DESC',
+    'expiry_soon' => '(access_until IS NULL) ASC, access_until ASC, id DESC',
+    default       => 'id DESC',
+};
 $page = max(1, (int)($_GET['page'] ?? 1));
 $perPage = 20;
 
@@ -40,7 +46,7 @@ $offset = ($page - 1) * $perPage;
 $listSt = $pdo->prepare(
     "SELECT id, name, email, role, access_until, created_at, last_login_at,
             (access_until IS NOT NULL AND access_until >= CURDATE()) AS is_active
-     FROM members $whereSql ORDER BY id DESC LIMIT $perPage OFFSET $offset"
+     FROM members $whereSql ORDER BY $orderSql LIMIT $perPage OFFSET $offset"
 );
 $listSt->execute($params);
 $rows = $listSt->fetchAll();
@@ -53,7 +59,7 @@ admin_page_start('Members', $actor, 'members');
     <span class="sub"><?= $total ?> accounts</span>
   </div>
 
-  <form class="filter-bar" method="get" action="/admin/members.php">
+  <form class="filter-bar" method="get" action="/admin/members.php" data-auto-filter>
     <input type="search" name="q" value="<?= e($q) ?>" placeholder="Search by name or email/login">
     <select name="filter" aria-label="Filter members">
       <option value="all"<?= $filter === 'all' ? ' selected' : '' ?>>All members</option>
@@ -62,8 +68,13 @@ admin_page_start('Members', $actor, 'members');
       <option value="no_sub"<?= $filter === 'no_sub' ? ' selected' : '' ?>>No subscription</option>
       <option value="staff_admin"<?= $filter === 'staff_admin' ? ' selected' : '' ?>>Staff &amp; admins</option>
     </select>
-    <button class="btn btn-sm" type="submit">Search</button>
-    <?php if ($q !== '' || $filter !== 'all'): ?>
+    <select name="sort" aria-label="Sort members">
+      <option value="newest"<?= $sort === 'newest' ? ' selected' : '' ?>>Newest joined</option>
+      <option value="name_asc"<?= $sort === 'name_asc' ? ' selected' : '' ?>>Name (A-Z)</option>
+      <option value="expiry_soon"<?= $sort === 'expiry_soon' ? ' selected' : '' ?>>Expiring soonest</option>
+    </select>
+    <button class="btn btn-quiet btn-sm filter-submit" type="submit">Apply</button>
+    <?php if ($q !== '' || $filter !== 'all' || $sort !== 'newest'): ?>
       <a class="link-sm" href="/admin/members.php">Reset</a>
     <?php endif; ?>
   </form>
@@ -99,7 +110,7 @@ admin_page_start('Members', $actor, 'members');
         </tbody>
       </table>
     </div>
-    <?= admin_pager('/admin/members.php', $page, $total, $perPage, ['q' => $q, 'filter' => $filter === 'all' ? '' : $filter]) ?>
+    <?= admin_pager('/admin/members.php', $page, $total, $perPage, ['q' => $q, 'filter' => $filter === 'all' ? '' : $filter, 'sort' => $sort === 'newest' ? '' : $sort]) ?>
   <?php endif; ?>
 </div>
 <?php page_end();

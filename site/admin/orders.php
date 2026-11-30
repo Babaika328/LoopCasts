@@ -9,12 +9,25 @@ $pdo = db();
 
 $q = trim((string)($_GET['q'] ?? ''));
 $status = (string)($_GET['status'] ?? '');
-$validStatuses = ['paid', 'invoiced', 'account_pending', 'account_created', 'failed'];
+$validStatuses = ['needs_attention', 'paid', 'invoiced', 'account_pending', 'account_created', 'failed'];
 if (!in_array($status, $validStatuses, true)) {
     $status = '';
 }
+$month = trim((string)($_GET['month'] ?? ''));
+if (!preg_match('/^\d{4}-\d{2}$/', $month)) {
+    $month = '';
+}
+$sort = (string)($_GET['sort'] ?? 'newest');
+$orderSql = match ($sort) {
+    'oldest'     => 'o.id ASC',
+    'name_asc'   => 'o.name ASC, o.id DESC',
+    'total_desc' => '(o.amount_excl_cents + o.vat_cents) DESC, o.id DESC',
+    default      => 'o.id DESC',
+};
 $page = max(1, (int)($_GET['page'] ?? 1));
 $perPage = 20;
+
+$months = $pdo->query("SELECT DISTINCT DATE_FORMAT(created_at, '%Y-%m') AS m FROM orders ORDER BY m DESC")->fetchAll(PDO::FETCH_COLUMN);
 
 $where = [];
 $params = [];
@@ -32,9 +45,15 @@ if ($q !== '') {
     }
     $where[] = '(' . implode(' OR ', $clauses) . ')';
 }
-if ($status !== '') {
+if ($status === 'needs_attention') {
+    $where[] = "o.status IN ('failed','account_pending')";
+} elseif ($status !== '') {
     $where[] = 'o.status = :status';
     $params[':status'] = $status;
+}
+if ($month !== '') {
+    $where[] = "DATE_FORMAT(o.created_at, '%Y-%m') = :month";
+    $params[':month'] = $month;
 }
 $whereSql = $where ? ('WHERE ' . implode(' AND ', $where)) : '';
 
@@ -46,7 +65,7 @@ $offset = ($page - 1) * $perPage;
 $listSt = $pdo->prepare(
     "SELECT o.id, o.created_at, o.name, o.email, o.company, o.plan, o.course, o.vat_rule, o.amount_excl_cents, o.vat_cents, o.status, i.invoice_number
      FROM orders o LEFT JOIN invoices i ON i.order_id = o.id $whereSql
-     ORDER BY o.id DESC LIMIT $perPage OFFSET $offset"
+     ORDER BY $orderSql LIMIT $perPage OFFSET $offset"
 );
 $listSt->execute($params);
 $rows = $listSt->fetchAll();
@@ -59,16 +78,29 @@ admin_page_start('Orders', $actor, 'orders');
     <span class="sub"><?= $total ?> matching orders</span>
   </div>
 
-  <form class="filter-bar" method="get" action="/admin/orders.php">
+  <form class="filter-bar" method="get" action="/admin/orders.php" data-auto-filter>
     <input type="search" name="q" value="<?= e($q) ?>" placeholder="Search name, email, company, payment ID, invoice #">
     <select name="status" aria-label="Filter by status">
       <option value="">All statuses</option>
-      <?php foreach ($validStatuses as $s): ?>
+      <option value="needs_attention"<?= $status === 'needs_attention' ? ' selected' : '' ?>>Needs attention (failed / pending)</option>
+      <?php foreach (['paid', 'invoiced', 'account_pending', 'account_created', 'failed'] as $s): ?>
         <option value="<?= e($s) ?>"<?= $status === $s ? ' selected' : '' ?>><?= e(str_replace('_', ' ', $s)) ?></option>
       <?php endforeach; ?>
     </select>
-    <button class="btn btn-sm" type="submit">Search</button>
-    <?php if ($q !== '' || $status !== ''): ?>
+    <select name="month" aria-label="Filter by month">
+      <option value="">All months</option>
+      <?php foreach ($months as $m): ?>
+        <option value="<?= e($m) ?>"<?= $month === $m ? ' selected' : '' ?>><?= e($m) ?></option>
+      <?php endforeach; ?>
+    </select>
+    <select name="sort" aria-label="Sort orders">
+      <option value="newest"<?= $sort === 'newest' ? ' selected' : '' ?>>Newest first</option>
+      <option value="oldest"<?= $sort === 'oldest' ? ' selected' : '' ?>>Oldest first</option>
+      <option value="name_asc"<?= $sort === 'name_asc' ? ' selected' : '' ?>>Customer (A-Z)</option>
+      <option value="total_desc"<?= $sort === 'total_desc' ? ' selected' : '' ?>>Highest total</option>
+    </select>
+    <button class="btn btn-quiet btn-sm filter-submit" type="submit">Apply</button>
+    <?php if ($q !== '' || $status !== '' || $month !== '' || $sort !== 'newest'): ?>
       <a class="link-sm" href="/admin/orders.php">Reset</a>
     <?php endif; ?>
   </form>
@@ -98,7 +130,7 @@ admin_page_start('Orders', $actor, 'orders');
         </tbody>
       </table>
     </div>
-    <?= admin_pager('/admin/orders.php', $page, $total, $perPage, ['q' => $q, 'status' => $status]) ?>
+    <?= admin_pager('/admin/orders.php', $page, $total, $perPage, ['q' => $q, 'status' => $status, 'month' => $month, 'sort' => $sort === 'newest' ? '' : $sort]) ?>
   <?php endif; ?>
 </div>
 <?php page_end();

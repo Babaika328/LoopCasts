@@ -48,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-page_start('Log in', false, '', 'login');
+page_start('Log in', false, 'full', 'login');
 ?>
 <div class="auth-stage">
   <canvas class="sparkle-canvas sparkle-subtle" data-theme="light" aria-hidden="true"></canvas>
@@ -65,7 +65,7 @@ page_start('Log in', false, '', 'login');
         <div class="field"><label for="password">Password</label>
           <div class="pw-wrap">
             <input id="password" name="password" type="password" autocomplete="current-password">
-            <button class="pw-toggle" type="button" data-toggle-password="password" aria-pressed="false">Show</button>
+            <?= pw_toggle_button('password') ?>
           </div>
         </div>
         <button class="btn btn-block" type="submit">Log in</button>
