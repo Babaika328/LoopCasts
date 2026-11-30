@@ -63,6 +63,7 @@ function admin_page_start(string $title, array $actor, string $active): void
         'invoices'  => ['href' => '/admin/invoices.php', 'label' => 'Invoices'],
         'revenue'   => ['href' => '/admin/revenue.php',  'label' => 'Revenue'],
         'tickets'   => ['href' => '/admin/tickets.php',  'label' => 'Tickets', 'count' => $openTickets],
+        'kanban'    => ['href' => '/admin/kanban.php',   'label' => 'Kanban'],
         'audit'     => ['href' => '/admin/audit.php',    'label' => 'Audit log'],
     ];
 

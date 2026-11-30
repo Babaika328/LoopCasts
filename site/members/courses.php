@@ -113,22 +113,28 @@ account_header($member, 'courses');
           <svg class="ico-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="8,5 19,12 8,19"/></svg>
           <svg class="ico-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="4" height="14" rx="1"/><rect x="13" y="5" width="4" height="14" rx="1"/></svg>
         </button>
-      </div>
-      <div class="demo-controls">
-        <button type="button" class="demo-icon-btn" data-player-play aria-label="Pause demo preview" title="Play / Pause">
-          <svg class="ico-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="8,5 19,12 8,19"/></svg>
-          <svg class="ico-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="4" height="14" rx="1"/><rect x="13" y="5" width="4" height="14" rx="1"/></svg>
-        </button>
-        <button type="button" class="demo-icon-btn" data-player-restart aria-label="Restart demo preview" title="Restart">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
-        </button>
-        <input type="range" class="demo-scrubber" min="0" max="1000" value="0" data-player-scrub aria-label="Seek timeline">
-        <span class="demo-time mono" data-player-time>00:00 / 00:30</span>
-        <button type="button" class="demo-ctrl-btn mono" data-player-speed aria-label="Cycle playback speed" title="Playback speed">1x</button>
-        <button type="button" class="demo-icon-btn" data-player-fullscreen aria-label="Toggle fullscreen" title="Fullscreen">
-          <svg class="ico-fs-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
-          <svg class="ico-fs-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>
-        </button>
+        <div class="yt-controls" data-player-controls>
+          <input type="range" class="yt-scrubber" min="0" max="1000" value="0" data-player-scrub aria-label="Seek timeline">
+          <div class="yt-controls-row">
+            <div class="yt-pill">
+              <button type="button" class="yt-btn" data-player-play aria-label="Pause demo preview" title="Play / Pause">
+                <svg class="ico-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="8,5 19,12 8,19"/></svg>
+                <svg class="ico-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.5" height="14" rx="1"/><rect x="13.5" y="5" width="3.5" height="14" rx="1"/></svg>
+              </button>
+              <button type="button" class="yt-btn" data-player-restart aria-label="Restart demo preview" title="Restart">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+              </button>
+              <span class="yt-time mono" data-player-time>0:00 / 0:30</span>
+            </div>
+            <div class="yt-pill">
+              <button type="button" class="yt-speed-btn mono" data-player-speed aria-label="Cycle playback speed" title="Playback speed">1x</button>
+              <button type="button" class="yt-btn" data-player-fullscreen aria-label="Toggle fullscreen" title="Fullscreen">
+                <svg class="ico-fs-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+                <svg class="ico-fs-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
       <div class="demo-caption">
         <div class="demo-caption-head">
@@ -171,6 +177,20 @@ account_header($member, 'courses');
   <section class="card">
     <p class="notice notice-info">You do not have an active subscription or unlocked single course yet. Choose a plan to unlock the full video library.</p>
     <a class="btn" href="/index.html#pricing">Explore plans &amp; courses</a>
+  </section>
+<?php endif; ?>
+
+<?php if (!$hasAllAccess && count($unlockedCourses) > 0):
+  $lockedCount = count(COURSES) - count($unlockedCourses);
+?>
+  <section class="card card-dark-accent stack-top">
+    <div class="split-head">
+      <div>
+        <h2><?= count($unlockedCourses) ?> of <?= count(COURSES) ?> courses unlocked</h2>
+        <p class="sub">You unlocked <?= e(implode(', ', $unlockedCourses)) ?>. Upgrade to a Yearly pass (€149/yr) to unlock the remaining <?= $lockedCount ?> course<?= $lockedCount === 1 ? '' : 's' ?> and every weekly release, or unlock any single course below (€39).</p>
+      </div>
+      <a class="btn btn-sm" href="/order.php?plan=yearly">Unlock all <?= count(COURSES) ?> courses &rarr;</a>
+    </div>
   </section>
 <?php endif; ?>
 

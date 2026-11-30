@@ -63,6 +63,6 @@ python3 scripts/check-versions.py --offline  # offline config check
 ## Preparing for Next Phase (Hermes Agent + MCP + AI Support Triage)
 
 Before starting the AI integration phase:
-1. Decide LLM provider tier: **Groq API key** (free tier for demo/invented emails, e.g. `llama-3.3-70b-versatile`) and/or local **Ollama** (for zero external PII exposure).
+1. Decide LLM provider tier: **Groq API key** (free tier for demo/invented emails, e.g. `qwen/qwen3.8-27b`) and/or local **Ollama** (for zero external PII exposure).
 2. Confirm **Hermes Agent** container/runtime availability (Nous Research, OpenAI-compatible port `8642`) on the host machine—or use the n8n AI Agent fallback documented in `pre-build-plan.md`.
 3. Import & publish the latest `n8n/workflows/` exports in http://localhost:5678.

@@ -76,6 +76,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $ticketId = (int)$pdo->lastInsertId();
             record_attempt('contact:' . client_ip());
             audit('web_ticket', 'ticket:' . $ticketId, 'category=' . $v['category']);
+
+            // Best-effort instant webhook wake-up to n8n Support Triage (non-blocking, 1s timeout)
+            $hookUrl = local_env('N8N_TICKET_WEBHOOK_URL', 'http://n8n:5678/webhook/ticket-created');
+            $ctx = stream_context_create([
+                'http' => [
+                    'method'        => 'POST',
+                    'header'        => "Content-Type: application/json\r\n",
+                    'content'       => json_encode(['ticket_id' => $ticketId]),
+                    'timeout'       => 1,
+                    'ignore_errors' => true,
+                ],
+            ]);
+            @file_get_contents($hookUrl, false, $ctx);
         }
     }
 }

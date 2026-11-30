@@ -1,0 +1,12 @@
+# Hermes Agent v0.23.5 profile: triage (strict classifier, zero tools, zero memory)
+_config_version: 54
+model:
+  default: upstage/solar-mini4:free
+  provider: nous
+  base_url: https://inference-api.nousresearch.com/v1
+memory:
+  memory_enabled: false
+  user_profile_enabled: false
+platform_toolsets:
+  cli: []
+mcp_servers: {}

@@ -26,6 +26,44 @@ function e(string $s): string
     return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+// Reads a non-placeholder config variable from process env first, then project-root .env (gitignored).
+function local_env(string $key, string $default = ''): string
+{
+    $val = getenv($key);
+    if ($val !== false && $val !== '' && $val !== 'changeme') {
+        return $val;
+    }
+    static $dotenv = null;
+    if ($dotenv === null) {
+        $dotenv = [];
+        $file = dirname(__DIR__, 2) . '/.env';
+        if (is_file($file) && is_readable($file)) {
+            $lines = file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+            if ($lines !== false) {
+                foreach ($lines as $line) {
+                    $line = trim($line);
+                    if ($line === '' || $line[0] === '#') {
+                        continue;
+                    }
+                    $pos = strpos($line, '=');
+                    if ($pos === false) {
+                        continue;
+                    }
+                    $k = trim(substr($line, 0, $pos));
+                    $v = trim(substr($line, $pos + 1));
+                    if (strlen($v) >= 2 && (($v[0] === '"' && substr($v, -1) === '"') || ($v[0] === "'" && substr($v, -1) === "'"))) {
+                        $v = substr($v, 1, -1);
+                    }
+                    if ($k !== '' && $v !== '' && $v !== 'changeme') {
+                        $dotenv[$k] = $v;
+                    }
+                }
+            }
+        }
+    }
+    return $dotenv[$key] ?? $default;
+}
+
 function euro(int $cents): string
 {
     return '€' . number_format($cents / 100, 2, '.', '');

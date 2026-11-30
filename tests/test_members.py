@@ -235,5 +235,8 @@ def test_member_courses_video_library_and_active_order_notice():
 
     single_email, _ = new_member("single", course="Cron and schedulers")
     (_, _, _), sjar = login(single_email, GOOD)
+    o_status, _, o_body = site("GET", "/members/", jar=sjar)
+    assert o_status == 200 and "no active subscription" in o_body and "Cron and schedulers" in o_body and "Unlock all 6 courses" in o_body
+
     s_status, _, s_body = site("GET", "/members/courses.php", jar=sjar)
-    assert s_status == 200 and "Watching now" in s_body and "Cron and schedulers" in s_body and "Locked" in s_body
+    assert s_status == 200 and "Watching now" in s_body and "Cron and schedulers" in s_body and "1 of 6 courses unlocked" in s_body and "Locked" in s_body and "Unlock (€39)" in s_body

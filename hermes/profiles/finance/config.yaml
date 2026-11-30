@@ -1,0 +1,18 @@
+# Hermes Agent v0.23.5 profile: finance (revenue & queue advisor, read-only MCP aggregates only, zero PII)
+_config_version: 54
+model:
+  default: upstage/solar-mini4:free
+  provider: nous
+  base_url: https://inference-api.nousresearch.com/v1
+memory:
+  memory_enabled: false
+  user_profile_enabled: false
+platform_toolsets:
+  cli: []
+mcp_servers:
+  loopcasts:
+    url: http://loopcasts.ddev.site/api/mcp.php
+    headers:
+      Authorization: "Bearer test_local_mcp"
+    disabled_tools:
+      - get_ticket_context

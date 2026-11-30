@@ -1,9 +1,11 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/../lib/admin.php';
+require_once __DIR__ . '/../lib/ai_triage.php';
 
 $actor = require_staff();
 $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
+$fromKanban = (($_GET['from'] ?? $_POST['from'] ?? '') === 'kanban');
 $pdo = db();
 
 $loadTicket = static function (int $ticketId) use ($pdo): ?array {
@@ -16,7 +18,13 @@ $ticket = $loadTicket($id);
 if (!$ticket) {
     http_response_code(404);
     admin_page_start('Ticket not found', $actor, 'tickets');
-    echo '<p class="back-row"><a href="/admin/tickets.php">&larr; Back to tickets</a></p>'
+    echo '<p class="back-row">
+  <?php if ($fromKanban): ?>
+    <a href="/admin/kanban.php">&larr; Back to Kanban</a> &middot; <a href="/admin/tickets.php">Tickets list</a>
+  <?php else: ?>
+    <a href="/admin/tickets.php">&larr; Back to tickets</a> &middot; <a href="/admin/kanban.php">Open Kanban board</a>
+  <?php endif; ?>
+</p>'
         . '<div class="card"><h1 class="h1-small">Ticket not found</h1><p class="sub">No ticket matches that ID.</p></div>';
     page_end();
     exit;
@@ -68,6 +76,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         audit('ticket_rejected', 'ticket:' . $id, $note !== '' ? 'note=' . $note : null);
         $ticket = $loadTicket($id);
         $notice = 'Ticket marked as rejected.';
+    } elseif ($action === 'triage') {
+        $tri = ai_triage_ticket($id);
+        $ticket = $loadTicket($id);
+        if (!empty($tri['ok'])) {
+            $notice = 'AI triage completed (' . $tri['category'] . ', ' . $tri['language'] . ', status=' . $tri['status'] . ').';
+        } else {
+            $error = $tri['error'] ?? 'AI triage failed.';
+        }
     } elseif ($action === 'close') {
         $pdo->prepare("UPDATE tickets SET status = 'closed', validation_note = COALESCE(NULLIF(:n, ''), validation_note), handled_by = :hb, handled_at = NOW() WHERE id = :id")
             ->execute([':n' => $note, ':hb' => $actor['id'], ':id' => $id]);
@@ -99,7 +115,13 @@ $stageStep = match ($ticket['status']) {
     default => 2,
 };
 ?>
-<p class="back-row"><a href="/admin/tickets.php">&larr; Back to tickets</a></p>
+<p class="back-row">
+  <?php if ($fromKanban): ?>
+    <a href="/admin/kanban.php">&larr; Back to Kanban</a> &middot; <a href="/admin/tickets.php">Tickets list</a>
+  <?php else: ?>
+    <a href="/admin/tickets.php">&larr; Back to tickets</a> &middot; <a href="/admin/kanban.php">Open Kanban board</a>
+  <?php endif; ?>
+</p>
 
 <ol class="steps" aria-label="Ticket workflow status">
   <?php foreach ([1 => '1. Received', 2 => '2. Triage / Draft', 3 => '3. Human review', 4 => '4. Resolved'] as $sn => $sl):
@@ -115,6 +137,14 @@ $stageStep = match ($ticket['status']) {
     <p class="sub">From <?= e($ticket['from_email']) ?> &middot; <?= e(admin_fmt_dt($ticket['received_at'])) ?></p>
   </div>
   <div class="actions">
+    <?php if (in_array($ticket['status'], ['new', 'needs_human', 'drafted'], true)): ?>
+      <form class="inline-form" method="post" action="/admin/ticket.php?id=<?= (int)$ticket['id'] ?><?= $fromKanban ? '&amp;from=kanban' : '' ?>">
+        <?= csrf_field() ?>
+        <input type="hidden" name="id" value="<?= (int)$ticket['id'] ?>">
+        <?php if ($fromKanban): ?><input type="hidden" name="from" value="kanban"><?php endif; ?>
+        <button class="btn btn-quiet btn-sm" type="submit" name="action" value="triage">Run AI triage</button>
+      </form>
+    <?php endif; ?>
     <?= admin_badge($ticket['category']) ?>
     <?= admin_badge($ticket['status']) ?>
   </div>
@@ -176,9 +206,10 @@ $stageStep = match ($ticket['status']) {
       <button class="btn btn-quiet btn-sm" type="button" data-fill-reply="Hi,\n\nYou can view and print any of your LoopCasts invoices anytime by logging in at /members/.\n\nLet us know if you need an updated VAT detail on file.\n\nBest regards,\nMarieke · LoopCasts BV">Template: Invoice help</button>
       <button class="btn btn-quiet btn-sm" type="button" data-fill-reply="Hi,\n\nWe have processed your cancellation request as asked. You keep access until the end of your current paid period and will not be billed again.\n\nBest regards,\nLotte · LoopCasts Support">Template: Cancellation</button>
     </div>
-    <form class="form" method="post" action="/admin/ticket.php?id=<?= (int)$ticket['id'] ?>">
+    <form class="form" method="post" action="/admin/ticket.php?id=<?= (int)$ticket['id'] ?><?= $fromKanban ? '&amp;from=kanban' : '' ?>">
       <?= csrf_field() ?>
       <input type="hidden" name="id" value="<?= (int)$ticket['id'] ?>">
+      <?php if ($fromKanban): ?><input type="hidden" name="from" value="kanban"><?php endif; ?>
       <div class="field">
         <label for="reply">Reply text</label>
         <textarea id="reply" name="reply" rows="9"><?= e((string)($ticket['draft_reply'] ?? '')) ?></textarea>

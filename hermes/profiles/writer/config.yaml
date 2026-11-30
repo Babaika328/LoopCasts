@@ -1,0 +1,19 @@
+# Hermes Agent v0.23.5 profile: writer (multilingual reply drafter, read-only MCP get_ticket_context only)
+_config_version: 54
+model:
+  default: stepfun/step-3.7-flash:free
+  provider: nous
+  base_url: https://inference-api.nousresearch.com/v1
+memory:
+  memory_enabled: false
+  user_profile_enabled: false
+platform_toolsets:
+  cli: []
+mcp_servers:
+  loopcasts:
+    url: http://loopcasts.ddev.site/api/mcp.php
+    headers:
+      Authorization: "Bearer test_local_mcp"
+    disabled_tools:
+      - get_revenue_summary
+      - get_queue_stats

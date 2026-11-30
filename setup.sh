@@ -46,6 +46,6 @@ echo "n8n UI:       http://localhost:5678"
 echo
 echo "First time on this machine? Finish n8n in 2 minutes:"
 echo "  1. Open http://localhost:5678 and create your local owner account."
-echo "  2. Import all workflows in n8n/workflows/: error-alert.json, payment-paid-to-order.json, renewal-reminders.json, version-watchdog.json."
-echo "  3. Set the 4 credentials (see docs/new_machine.md) and publish the workflows."
+echo "  2. Import all workflows in n8n/workflows/: error-alert.json, payment-paid-to-order.json, renewal-reminders.json, version-watchdog.json, support-triage.json."
+echo "  3. Set the credentials (see docs/new_machine.md) and publish the workflows."
 echo "  4. Verify everything end-to-end: bash test.sh"

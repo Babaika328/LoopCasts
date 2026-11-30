@@ -138,6 +138,7 @@ CREATE TABLE IF NOT EXISTS tickets (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 ALTER TABLE tickets MODIFY COLUMN source ENUM('email','profile','web') NOT NULL;
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS triage_claim_execution INT UNSIGNED NULL;
 
 -- Who did what, and when. Every admin action and every export of personal data is written here.
 CREATE TABLE IF NOT EXISTS audit_log (

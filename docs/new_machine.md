@@ -37,6 +37,7 @@ ddev exec php cli/create-admin.php lotte@loopcasts.be "Lotte Janssens" staff "St
    - `payment-paid-to-order.json`
    - `renewal-reminders.json`
    - `version-watchdog.json`
+   - `support-triage.json`
 3. Create the credentials (these are the exact names the nodes expect):
 
 | Name | Type | Values |
@@ -45,11 +46,13 @@ ddev exec php cli/create-admin.php lotte@loopcasts.be "Lotte Janssens" staff "St
 | Payment simulator | Header Auth | name `Authorization`, value `Bearer test_local_simulator` |
 | Members API | Header Auth | name `Authorization`, value `Bearer test_local_members` |
 | SMTP account | SMTP | host `ddev-loopcasts-web`, port `1025`, SSL off, no user or password |
-| Groq | Groq API | your own API key (never commit it), needed for Phase 4 AI triage |
+| MCP API | Header Auth | name `Authorization`, value `Bearer test_local_mcp` |
+| Groq API | Header Auth | name `Authorization`, value `Bearer <your GROQ_API_KEY from .env>` |
 
-4. Open each imported workflow, select the credentials above on any node with a warning.
-5. In `Payment paid to order`, `Renewal reminders`, and `Version & EOL watchdog`: **Settings → Error Workflow → `Error alert`**.
-6. **Publish** the workflows so webhooks and daily/weekly schedules run automatically.
+4. *(Optional Hermes Agent runtime)* Run `bash hermes/install-profiles.sh` where `hermes` is installed to load the 3 isolated profiles (`triage`, `writer`, `finance`).
+5. Open each imported workflow, select the credentials above on any node with a warning.
+6. In `Payment paid to order`, `Renewal reminders`, `Version & EOL watchdog`, and `Support ticket AI triage`: **Settings → Error Workflow → `Error alert`**.
+7. **Publish** the workflows so webhooks and daily/weekly/triage schedules run automatically.
 
 ## 4. Verify everything
 ```bash

@@ -14,6 +14,10 @@ $st = db()->prepare('SELECT o.plan, o.course, o.created_at, i.invoice_number FRO
 $st->execute([':e' => $member['email']]);
 $orders = $st->fetchAll();
 
+$sSt = db()->prepare("SELECT DISTINCT course FROM orders WHERE email = :e AND plan = 'single' AND course IS NOT NULL AND status IN ('paid','invoiced','account_created')");
+$sSt->execute([':e' => $member['email']]);
+$ownedSingles = $sSt->fetchAll(PDO::FETCH_COLUMN);
+
 // "Renew" goes to the order page with the plan the member bought last (a single course renews as a yearly plan).
 $last = $orders[0]['plan'] ?? 'yearly';
 $renewPlan = in_array($last, ['monthly', 'yearly', 'team'], true) ? $last : 'yearly';
@@ -26,6 +30,9 @@ account_header($member, 'overview');
   <h2>Subscription</h2>
   <?php if ($member['access_until'] === null): ?>
     <p class="notice notice-info">You have no active subscription.</p>
+    <?php if ($ownedSingles): ?>
+      <p class="sub">Unlocked single course<?= count($ownedSingles) === 1 ? '' : 's' ?> (lifetime access): <strong><?= e(implode(', ', $ownedSingles)) ?></strong>. Upgrade anytime to unlock all 6 courses.</p>
+    <?php endif; ?>
   <?php elseif ((int)$member['active'] === 1): ?>
     <p class="notice">Your subscription is active until <?= e(date('d/m/Y', strtotime($member['access_until']))) ?>.</p>
   <?php else: ?>
@@ -42,8 +49,13 @@ account_header($member, 'overview');
     </div>
   <?php elseif ($member['access_until'] === null): ?>
     <div class="actions">
-      <a class="btn" href="/members/courses.php">My courses</a>
-      <a class="btn btn-quiet" href="/index.html#pricing">See plans</a>
+      <?php if ($ownedSingles): ?>
+        <a class="btn" href="/members/courses.php">Watch my courses &rarr;</a>
+        <a class="btn btn-quiet" href="/order.php?plan=yearly">Unlock all 6 courses (Yearly)</a>
+      <?php else: ?>
+        <a class="btn" href="/members/courses.php">Courses &amp; videos</a>
+        <a class="btn btn-quiet" href="/index.html#pricing">See plans</a>
+      <?php endif; ?>
     </div>
   <?php endif; ?>
 </section>

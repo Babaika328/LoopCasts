@@ -75,6 +75,7 @@ def test_dev_admin_1_1_can_log_in_and_open_dashboard():
     "/admin/invoices.php",
     "/admin/revenue.php",
     "/admin/tickets.php",
+    "/admin/kanban.php",
     "/admin/audit.php",
 ])
 def test_admin_pages_redirect_anonymous_and_forbid_regular_members(path):
@@ -88,7 +89,7 @@ def test_admin_pages_redirect_anonymous_and_forbid_regular_members(path):
 
 def test_staff_can_view_admin_pages_but_cannot_modify_members():
     _, staff_jar = login_cli_user("staff")
-    for path in ("/admin/", "/admin/orders.php", "/admin/members.php", "/admin/invoices.php", "/admin/revenue.php", "/admin/tickets.php", "/admin/audit.php"):
+    for path in ("/admin/", "/admin/orders.php", "/admin/members.php", "/admin/invoices.php", "/admin/revenue.php", "/admin/tickets.php", "/admin/kanban.php", "/admin/audit.php"):
         assert site("GET", path, jar=staff_jar)[0] == 200, path
 
     order_id, target_email = insert_order()
@@ -239,7 +240,7 @@ def test_admin_pages_enforce_strict_csp_and_no_inline_script_or_style():
     _, _, invs = site("GET", "/admin/invoices.php", jar=admin_jar)
     assert '<select name="month"' in invs and 'type="month"' not in invs
 
-    for path in ("/admin/", "/admin/orders.php", "/admin/members.php", "/admin/invoices.php", "/admin/revenue.php", "/admin/tickets.php", "/admin/audit.php"):
+    for path in ("/admin/", "/admin/orders.php", "/admin/members.php", "/admin/invoices.php", "/admin/revenue.php", "/admin/tickets.php", "/admin/kanban.php", "/admin/audit.php"):
         status, headers, body = site("GET", path, jar=admin_jar)
         assert status == 200, path
         csp = headers.get("content-security-policy", "")
