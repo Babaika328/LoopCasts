@@ -66,6 +66,9 @@ function admin_page_start(string $title, array $actor, string $active): void
         'kanban'    => ['href' => '/admin/kanban.php',   'label' => 'Kanban'],
         'audit'     => ['href' => '/admin/audit.php',    'label' => 'Audit log'],
     ];
+    if (($actor['role'] ?? '') === 'admin' && getenv('APP_ENV') !== 'production') {
+        $items['dev'] = ['href' => '/admin/dev.php', 'label' => 'Demo lab'];
+    }
 
     // Each admin page has its own heading; the tabs are the only admin navigation (the site header already has Admin / My account / Log out).
     echo '<nav class="tabs no-print" aria-label="Admin sections">';

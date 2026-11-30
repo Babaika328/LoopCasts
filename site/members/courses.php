@@ -116,21 +116,21 @@ account_header($member, 'courses');
         <div class="yt-controls" data-player-controls>
           <input type="range" class="yt-scrubber" min="0" max="1000" value="0" data-player-scrub aria-label="Seek timeline">
           <div class="yt-controls-row">
-            <div class="yt-pill">
-              <button type="button" class="yt-btn" data-player-play aria-label="Pause demo preview" title="Play / Pause">
-                <svg class="ico-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="8,5 19,12 8,19"/></svg>
-                <svg class="ico-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.5" height="14" rx="1"/><rect x="13.5" y="5" width="3.5" height="14" rx="1"/></svg>
+            <div class="yt-left">
+              <button type="button" class="yt-pill yt-btn" data-player-play aria-label="Pause demo preview" title="Play / Pause">
+                <svg class="ico-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+                <svg class="ico-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
               </button>
-              <button type="button" class="yt-btn" data-player-restart aria-label="Restart demo preview" title="Restart">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+              <button type="button" class="yt-pill yt-btn" data-player-restart aria-label="Restart demo preview" title="Restart">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
               </button>
-              <span class="yt-time mono" data-player-time>0:00 / 0:30</span>
+              <span class="yt-pill yt-time mono" data-player-time>0:00 / 0:30</span>
             </div>
-            <div class="yt-pill">
+            <div class="yt-pill yt-right">
               <button type="button" class="yt-speed-btn mono" data-player-speed aria-label="Cycle playback speed" title="Playback speed">1x</button>
               <button type="button" class="yt-btn" data-player-fullscreen aria-label="Toggle fullscreen" title="Fullscreen">
-                <svg class="ico-fs-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
-                <svg class="ico-fs-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>
+                <svg class="ico-fs-enter" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+                <svg class="ico-fs-exit" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/></svg>
               </button>
             </div>
           </div>

@@ -41,6 +41,8 @@ bash reset-demo.sh   # clears test rows before a demo (asks first)
 - **Support form:** https://loopcasts.ddev.site/contact.php
 - **Admin & Member Portal:** https://loopcasts.ddev.site/admin/ & `/members/` (dev logins after `setup.sh` or `ddev exec php cli/create-admin.php --seed-dev`: **`1`/`1`** admin, **`2`/`2`** member, **`3`/`3`** staff)
 - **n8n:** http://localhost:5678
+- **Full system, MCP, AI, Payment & Defence Guide:** [`docs/architecture-and-defense.md`](docs/architecture-and-defense.md)
+- **Pre-build analysis & scope trade-offs:** [`pre-build-plan.md`](pre-build-plan.md)
 - **Full multi-machine transition guide:** [`docs/new_machine.md`](docs/new_machine.md)
 
 ## MOO Belgian Structured Reference (`OGM / VCS`)

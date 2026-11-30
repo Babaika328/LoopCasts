@@ -240,10 +240,18 @@ def test_admin_pages_enforce_strict_csp_and_no_inline_script_or_style():
     _, _, invs = site("GET", "/admin/invoices.php", jar=admin_jar)
     assert '<select name="month"' in invs and 'type="month"' not in invs
 
-    for path in ("/admin/", "/admin/orders.php", "/admin/members.php", "/admin/invoices.php", "/admin/revenue.php", "/admin/tickets.php", "/admin/kanban.php", "/admin/audit.php"):
+    for path in ("/admin/", "/admin/orders.php", "/admin/members.php", "/admin/invoices.php", "/admin/revenue.php", "/admin/tickets.php", "/admin/kanban.php", "/admin/dev.php", "/admin/audit.php"):
         status, headers, body = site("GET", path, jar=admin_jar)
         assert status == 200, path
         csp = headers.get("content-security-policy", "")
         assert "script-src 'self'" in csp and "style-src 'self'" in csp
         assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", body), f"inline script on {path}"
         assert not re.search(r"\sstyle=", body) and "<style" not in body, f"inline style on {path}"
+
+
+def test_dev_lab_is_admin_only_and_forbids_staff():
+    assert site("GET", "/admin/dev.php")[0] == 302
+    _, member_jar = logged_in_member()
+    assert site("GET", "/admin/dev.php", jar=member_jar)[0] == 403
+    _, staff_jar = login_cli_user("staff")
+    assert site("GET", "/admin/dev.php", jar=staff_jar)[0] == 403

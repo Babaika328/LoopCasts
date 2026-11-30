@@ -71,6 +71,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $error = 'Failed to send the reset email.';
             }
         }
+    } elseif ($action === 'dev_expiring') {
+        if (getenv('APP_ENV') === 'production') {
+            $error = 'Dev test actions are disabled in production.';
+        } else {
+            $pdo->prepare('UPDATE members SET access_until = DATE_ADD(CURDATE(), INTERVAL 5 DAY), renewal_reminded_until = NULL, renewal_claim_execution = NULL WHERE id = :id')
+                ->execute([':id' => $id]);
+            $member = $loadMember($id);
+            audit('dev_set_expiring', 'member:' . $id, 'access_until=' . $member['access_until'] . '; reason=' . $reason);
+            $notice = 'Set expiry to +5 days (' . admin_fmt_date($member['access_until']) . ') and cleared reminder claim for n8n renewal testing.';
+        }
     } else {
         $error = 'Unknown action.';
     }
@@ -165,6 +175,17 @@ admin_page_start('Member: ' . $member['name'], $actor, 'members');
           </div>
           <div><button class="btn btn-quiet btn-sm" type="submit">Send reset link</button></div>
         </form>
+        <?php if (getenv('APP_ENV') !== 'production'): ?>
+          <details class="dev-controls">
+            <summary>Admin dev test: renewal window</summary>
+            <form class="form" method="post" action="/admin/member.php?id=<?= (int)$member['id'] ?>">
+              <?= csrf_field() ?>
+              <input type="hidden" name="id" value="<?= (int)$member['id'] ?>">
+              <input type="hidden" name="reason" value="Dev renewal reminder test">
+              <button class="btn btn-quiet btn-sm" type="submit" name="action" value="dev_expiring">Set expiry to +5 days (reset reminder claim)</button>
+            </form>
+          </details>
+        <?php endif; ?>
       </section>
 
       <section class="card card-danger">

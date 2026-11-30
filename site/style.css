@@ -77,6 +77,7 @@ body {
     animation: none !important;
   }
   .scroll-progress-bar { opacity: 0; }
+  .scroll-spin, .scroll-spin-rev { transform: none !important; }
   .pay-status-card.is-done .pay-check-svg path { stroke-dashoffset: 0 !important; }
 }
 
@@ -400,6 +401,21 @@ main { flex: 1 0 auto; }
 .dot-y { background: var(--c-yellow); }
 .dot-p { background: var(--c-purple); }
 .dot-o { background: var(--c-orange); }
+.theme-icon { width: 15px; height: 15px; flex-shrink: 0; }
+.ico-g { color: var(--c-green); }
+.ico-p { color: var(--c-purple); }
+.ico-y { color: var(--c-yellow-dark); }
+.ico-b { color: var(--c-blue); }
+.scroll-spin {
+  transform: rotate(calc(var(--page-scroll, 0) * 540deg));
+  will-change: transform;
+}
+.scroll-spin-rev {
+  transform: rotate(calc(var(--page-scroll, 0) * -420deg));
+  will-change: transform;
+}
+.brand:hover .brand-mark { transform: rotate(-12deg) scale(1.06); }
+.brand-mark { transition: transform .25s cubic-bezier(.22, 1, .36, 1); }
 
 /* ---------- Course Filter & Catalogue ---------- */
 .catalogue-bar {
@@ -1113,9 +1129,9 @@ main { flex: 1 0 auto; }
   bottom: 0;
   display: flex;
   flex-direction: column;
-  gap: .3rem;
-  padding: 1.5rem .75rem .55rem;
-  background: linear-gradient(to top, rgba(0, 0, 0, .88) 0%, rgba(0, 0, 0, .48) 65%, transparent 100%);
+  gap: .45rem;
+  padding: 2rem .85rem .65rem;
+  background: linear-gradient(to top, rgba(0, 0, 0, .86) 0%, rgba(0, 0, 0, .42) 60%, transparent 100%);
   opacity: .92;
   transition: opacity .2s ease;
 }
@@ -1125,11 +1141,35 @@ main { flex: 1 0 auto; }
   opacity: 1;
 }
 .yt-scrubber {
+  -webkit-appearance: none;
+  appearance: none;
   width: 100%;
   margin: 0;
-  accent-color: #ea4335;
+  background: rgba(255, 255, 255, .28);
+  border-radius: 999px;
   cursor: pointer;
   height: 4px;
+  transition: height .12s ease;
+}
+.yt-scrubber:hover { height: 6px; }
+.yt-scrubber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #ff0033;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .5);
+  cursor: pointer;
+}
+.yt-scrubber::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #ff0033;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .5);
+  cursor: pointer;
 }
 .yt-controls-row {
   display: flex;
@@ -1137,18 +1177,24 @@ main { flex: 1 0 auto; }
   align-items: center;
   gap: .5rem;
 }
+.yt-left {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+}
 .yt-pill {
   display: inline-flex;
   align-items: center;
-  gap: .2rem;
-  padding: .15rem .45rem;
+  gap: .15rem;
+  height: 36px;
+  padding: 0 .4rem;
   border-radius: var(--pill);
   background: rgba(15, 15, 18, .72);
   backdrop-filter: blur(8px);
 }
 .yt-btn {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border-radius: 50%;
   border: 0;
@@ -1161,10 +1207,17 @@ main { flex: 1 0 auto; }
   flex-shrink: 0;
   transition: background-color .15s, transform .12s;
 }
-.yt-btn:hover { background: rgba(255, 255, 255, .16); transform: scale(1.06); }
-.yt-btn svg { width: 18px; height: 18px; display: block; }
+.yt-pill.yt-btn { background: rgba(15, 15, 18, .72); }
+.yt-btn:hover { background: rgba(255, 255, 255, .2); transform: scale(1.05); }
+.yt-btn svg { width: 20px; height: 20px; display: block; }
+.yt-btn .ico-play,
+.yt-btn .ico-fs-exit { display: none; }
+.demo-player.is-paused .yt-btn .ico-play { display: block; }
+.demo-player.is-paused .yt-btn .ico-pause { display: none; }
+.demo-player.is-fullscreen .yt-btn .ico-fs-enter { display: none; }
+.demo-player.is-fullscreen .yt-btn .ico-fs-exit { display: block; }
 .yt-speed-btn {
-  padding: .24rem .5rem;
+  padding: .24rem .52rem;
   border-radius: var(--pill);
   border: 0;
   background: transparent;
@@ -1176,10 +1229,7 @@ main { flex: 1 0 auto; }
   transition: background-color .15s;
 }
 .yt-speed-btn:hover { background: rgba(255, 255, 255, .16); }
-.yt-time { color: var(--white); font-size: .78rem; white-space: nowrap; padding-inline: .25rem .4rem; }
-.ico-fs-exit { display: none; }
-.demo-player.is-fullscreen .ico-fs-enter { display: none; }
-.demo-player.is-fullscreen .ico-fs-exit { display: block; }
+.yt-time { color: var(--white); font-size: .78rem; white-space: nowrap; padding-inline: .65rem; }
 .demo-player:fullscreen,
 .demo-player.is-fullscreen {
   width: 100vw;

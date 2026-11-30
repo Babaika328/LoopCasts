@@ -3,9 +3,10 @@ declare(strict_types=1);
 require __DIR__ . '/../lib/admin.php';
 require_once __DIR__ . '/../lib/invoice.php';
 require_once __DIR__ . '/../lib/shop.php';
+require_once __DIR__ . '/../lib/payments.php';
 
 $actor = require_staff();
-$id = (int)($_GET['id'] ?? 0);
+$id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
 $pdo = db();
 
 $st = $pdo->prepare('SELECT * FROM orders WHERE id = :id');
@@ -19,6 +20,27 @@ if (!$order) {
         . '<div class="card"><h1 class="h1-small">Order not found</h1><p class="sub">No order matches that ID.</p></div>';
     page_end();
     exit;
+}
+
+$devNotice = null;
+$devError = null;
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'dev_resend_webhook') {
+    $actor = require_staff(true);
+    if (!csrf_ok()) {
+        http_response_code(400);
+        $devError = 'Your session expired. Reload and try again.';
+    } elseif (getenv('APP_ENV') === 'production') {
+        $devError = 'Dev webhook tests are disabled in production.';
+    } else {
+        $pRow = find_payment((string)$order['payment_id']);
+        if (!$pRow) {
+            $devError = 'No simulator payment row found for this order.';
+        } else {
+            $res = send_webhook((string)$pRow['webhook_url'], (string)$pRow['id']);
+            audit('dev_resend_webhook', 'payment:' . $pRow['id'], 'order_id=' . $id . '; result=' . $res);
+            $devNotice = 'Resent payment webhook (' . $pRow['id'] . ') to n8n: ' . $res . ' (order/invoice count remains 1 due to idempotency).';
+        }
+    }
 }
 
 $paySt = $pdo->prepare('SELECT id, status, amount_cents, created_at, paid_at FROM payments WHERE id = :pid');
@@ -43,6 +65,9 @@ admin_page_start('Order #' . $order['id'], $actor, 'orders');
   <h1 class="h1-small">Order #<?= (int)$order['id'] ?></h1>
   <?= admin_badge($order['status']) ?>
 </div>
+
+<?php if ($devNotice): ?><p class="notice"><?= e($devNotice) ?></p><?php endif; ?>
+<?php if ($devError): ?><p class="notice notice-error" role="alert"><?= e($devError) ?></p><?php endif; ?>
 
 <div class="detail-grid">
   <section class="card">
@@ -75,6 +100,16 @@ admin_page_start('Order #' . $order['id'], $actor, 'orders');
           <dt>Amount</dt><dd><?= e(eur_be((int)$payment['amount_cents'])) ?></dd>
           <dt>Paid at</dt><dd><?= e(admin_fmt_dt($payment['paid_at'])) ?></dd>
         </dl>
+        <?php if ($actor['role'] === 'admin' && getenv('APP_ENV') !== 'production'): ?>
+          <details class="dev-controls">
+            <summary>Admin dev test: replay webhook</summary>
+            <form class="form" method="post" action="/admin/order.php?id=<?= (int)$order['id'] ?>">
+              <?= csrf_field() ?>
+              <input type="hidden" name="id" value="<?= (int)$order['id'] ?>">
+              <button class="btn btn-quiet btn-sm" type="submit" name="action" value="dev_resend_webhook">Resend webhook to n8n (idempotency check)</button>
+            </form>
+          </details>
+        <?php endif; ?>
       <?php endif; ?>
     </section>
 

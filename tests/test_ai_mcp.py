@@ -190,6 +190,50 @@ def test_tabs_no_scrollbar_and_mobile_responsive_css():
     assert "scrollbar-width: none" in css
     assert "@media (max-width: 760px)" in css
     assert ".yt-pill" in css
+    assert ".yt-btn .ico-fs-exit" in css
+    assert ".scroll-spin" in css
+    doc = (ROOT / "docs/architecture-and-defense.md").read_text(encoding="utf-8")
+    for heading in ("Read-Only MCP", "Payment & Invoicing", "Hermes Profiles", "What Happens If It Fails"):
+        assert heading in doc
+
+
+def test_kanban_finance_ajax_and_dev_lab_tools():
+    jar = _login_dev_admin()
+    csrf_kb = get_csrf("/admin/kanban.php", jar)
+    st_fin, _, fin_body = site(
+        "POST",
+        "/admin/kanban.php",
+        {"csrf": csrf_kb, "action": "ask_finance", "question": "How many open tickets do we have?"},
+        headers={"X-Requested-With": "XMLHttpRequest"},
+        jar=jar,
+    )
+    assert st_fin == 200
+    fin_json = json.loads(fin_body)
+    assert fin_json["ok"] is True and fin_json["answer"]
+
+    # Dev Lab OGM calculator & live MCP refusal check
+    csrf_dev = get_csrf("/admin/dev.php", jar)
+    st_ogm, _, ogm_html = site(
+        "POST",
+        "/admin/dev.php",
+        {"csrf": csrf_dev, "action": "ogm_calc", "invoice_number": "2026-0042"},
+        jar=jar,
+    )
+    assert st_ogm == 200 and "+++202/6000/04236+++" in ogm_html
+
+    st_ref, _, ref_html = site(
+        "POST",
+        "/admin/dev.php",
+        {"csrf": csrf_dev, "action": "mcp_test_refusal"},
+        jar=jar,
+    )
+    assert st_ref == 200 and "-32601" in ref_html
+
+    # Staff cannot invoke admin-only webhook replay on order detail
+    order_id, _ = insert_order(plan="yearly")
+    (_, _, _), staff_jar = login("3", "3")
+    csrf_staff = get_csrf("/members/", staff_jar)
+    assert site("POST", f"/admin/order.php?id={order_id}", {"csrf": csrf_staff, "id": order_id, "action": "dev_resend_webhook"}, jar=staff_jar)[0] == 403
 
 
 def test_native_hermes_profiles_and_kanban_board_installed():

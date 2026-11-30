@@ -1124,10 +1124,6 @@
       pCtx.fillStyle = '#ffffff';
       pCtx.font = '700 30px system-ui, sans-serif';
       pCtx.fillText(currentTitle.slice(0, 44), 48, 126);
-
-      pCtx.fillStyle = 'rgba(189,193,198,0.72)';
-      pCtx.font = '500 14px system-ui, sans-serif';
-      pCtx.fillText('Simulated demo loop (' + speeds[speedIdx] + 'x) · Replace canvas when real course video files are added', 48, ch - 76);
     };
 
     var ytBar = demoPlayer.querySelector('[data-player-controls]');
@@ -1344,6 +1340,62 @@
           kbTargetInput.value = targetStatus;
           kbForm.submit();
         }
+      });
+    });
+  }
+
+  var finForm = document.querySelector('form[data-ajax-finance]');
+  if (finForm && window.fetch) {
+    var finOut = document.getElementById('finance-result');
+    var finBtn = finForm.querySelector('[data-finance-submit]');
+    finForm.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (!finOut) { finForm.submit(); return; }
+      var origLabel = finBtn ? finBtn.textContent : 'Ask Finance AI';
+      if (finBtn) { finBtn.disabled = true; finBtn.textContent = 'Asking Finance AI…'; }
+      var fd = new window.FormData(finForm);
+      if (!fd.get('action')) { fd.set('action', 'ask_finance'); }
+      window.fetch('/admin/kanban.php', {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        body: fd
+      }).then(function (resp) {
+        return resp.json();
+      }).then(function (data) {
+        finOut.textContent = '';
+        if (!data || !data.ok) {
+          var errP = document.createElement('p');
+          errP.className = 'notice notice-error';
+          errP.setAttribute('role', 'alert');
+          errP.textContent = (data && data.error) ? data.error : 'Finance query failed.';
+          finOut.appendChild(errP);
+          return;
+        }
+        var box = document.createElement('div');
+        box.className = 'summary';
+        var head = document.createElement('div');
+        head.className = 'split-head';
+        var h3 = document.createElement('h3');
+        h3.textContent = 'Finance assistant answer';
+        var badge = document.createElement('span');
+        badge.className = 'badge badge-neutral';
+        badge.textContent = 'Via ' + (data.provider || 'AI');
+        head.appendChild(h3);
+        head.appendChild(badge);
+        var bodyDiv = document.createElement('div');
+        bodyDiv.className = 'ticket-body';
+        bodyDiv.textContent = data.answer || '';
+        box.appendChild(head);
+        box.appendChild(bodyDiv);
+        finOut.appendChild(box);
+      }).catch(function () {
+        finOut.textContent = '';
+        var errP = document.createElement('p');
+        errP.className = 'notice notice-error';
+        errP.textContent = 'Network error while querying Finance AI.';
+        finOut.appendChild(errP);
+      }).finally(function () {
+        if (finBtn) { finBtn.disabled = false; finBtn.textContent = origLabel; }
       });
     });
   }
