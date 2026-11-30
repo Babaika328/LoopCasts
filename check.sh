@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Checks that every part of the project answers and that database invoice totals add up.
-# Prints OK or FAIL for each part, then feeds the real failure count into easter-egg/health.moo
-# as the final integrity gate (exits 1 if anything failed, so nothing fails silently).
+# Prints OK or FAIL for each part and exits 1 if anything failed, so nothing fails silently.
 # Run from the project folder:  bash check.sh
 cd "$(dirname "$0")" || exit 1
 failed=0
@@ -40,19 +39,9 @@ check "n8n can reach the site"                 n8n_to_site
 check "Site can reach n8n (webhook path)"      site_to_n8n
 
 echo
-if command -v python3 >/dev/null 2>&1 && [ -f easter-egg/health.moo ]; then
-  if echo "$failed" | python3 easter-egg/run-moo.py --check easter-egg/health.moo; then
-    echo "All good."
-    exit 0
-  else
-    echo "Something is down ($failed check(s) failed). Try:  bash start.sh"
-    exit 1
-  fi
-fi
-
 if [ "$failed" -eq 0 ]; then
   echo "All good."
 else
-  echo "Something is down. Try:  bash start.sh"
+  echo "Something is down ($failed check(s) failed). Try:  bash start.sh"
   exit 1
 fi

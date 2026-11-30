@@ -1,0 +1,54 @@
+name: LoopCasts CI & Version Watchdog
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly Monday 08:00 UTC check for PHP/MariaDB security EOL and n8n updates
+    - cron: '0 8 * * 1'
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP 8.3 and Node 24
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: PHP syntax check (site + cli)
+        run: find site cli -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Check n8n JavaScript nodes
+        run: node --check n8n/code/*.js
+
+      - name: Validate JSON files
+        run: |
+          python3 -c "
+          import json, glob
+          for path in sorted(glob.glob('n8n/workflows/*.json') + glob.glob('tests/fixtures/*.json')):
+              json.load(open(path, encoding='utf-8'))
+              print('Valid JSON:', path)
+          "
+
+      - name: MOO Belgian OGM Mod-97 self-test
+        run: python3 easter-egg/run-moo.py --self-test
+
+      - name: Repo hygiene (no committed secrets or raw exports)
+        run: |
+          if git ls-files | grep -E '(^|/)\.env$|paswoorden|KBC export|users table export.*\.sql$'; then
+            echo "Forbidden secret or raw export tracked in git!"
+            exit 1
+          fi
+          echo "Repo hygiene OK."
+
+      - name: Check runtime versions & security EOL
+        run: python3 scripts/check-versions.py

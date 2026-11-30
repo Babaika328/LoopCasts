@@ -113,7 +113,7 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS access_granted_at DATETIME NULL;
 -- The AI step fills category, language, draft_reply and needs_human; a person approves the draft in the admin panel.
 CREATE TABLE IF NOT EXISTS tickets (
   id               INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  source           ENUM('email','profile') NOT NULL,
+  source           ENUM('email','profile','web') NOT NULL,
   member_id        INT UNSIGNED NULL,
   from_email       VARCHAR(190) NOT NULL,
   subject          VARCHAR(200) NOT NULL,
@@ -133,6 +133,8 @@ CREATE TABLE IF NOT EXISTS tickets (
   KEY idx_tickets_member (member_id),
   CONSTRAINT fk_tickets_member FOREIGN KEY (member_id) REFERENCES members (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+ALTER TABLE tickets MODIFY COLUMN source ENUM('email','profile','web') NOT NULL;
 
 -- Who did what, and when. Every admin action and every export of personal data is written here.
 CREATE TABLE IF NOT EXISTS audit_log (

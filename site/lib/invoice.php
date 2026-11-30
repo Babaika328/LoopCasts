@@ -7,6 +7,23 @@ function eur_be(int $cents): string
     return '€ ' . number_format($cents / 100, 2, ',', '');
 }
 
+// Belgian structured payment reference (OGM/VCS): +++XXX/XXXX/XXXCC+++ using Mod-97 (00 -> 97).
+function ogm_reference(string $invoiceNumber): string
+{
+    if (!preg_match('/^(\d{4})-(\d{1,6})$/', $invoiceNumber, $m)) {
+        return '';
+    }
+    $base = $m[1] . str_pad($m[2], 6, '0', STR_PAD_LEFT); // 10 digits: YYYY + 6-digit seq
+    $rem = 0;
+    for ($i = 0; $i < 10; $i += 2) {
+        $rem = ($rem * 100 + (int)substr($base, $i, 2)) % 97;
+    }
+    if ($rem === 0) {
+        $rem = 97;
+    }
+    return sprintf('+++%s/%s/%s%02d+++', substr($base, 0, 3), substr($base, 3, 4), substr($base, 7, 3), $rem);
+}
+
 // An invoice, but only for the member it belongs to (matched on the order's email). Anything else is "not found".
 function find_invoice_for(string $number, string $email): ?array
 {
@@ -35,10 +52,11 @@ function render_invoice(array $r): string
     $reverse = $r['vat_rule'] === 'reverse_charge';
     $to = e($r['company'] ?: $r['name']) . '<br>' . ($r['company'] ? e($r['name']) . '<br>' : '')
         . ($r['vat_number'] ? 'VAT ' . e($r['vat_number']) . '<br>' : '') . e($r['email']);
+    $ogm = ogm_reference((string)$r['invoice_number']);
     return '<article class="invoice">'
         . '<p class="invoice-seller"><strong>LoopCasts BV</strong><br>Fietsstraat 12 bus 2, 9000 Gent<br>VAT BE 0712.345.678</p>'
         . '<h1 class="h1-small invoice-title">Invoice ' . e($r['invoice_number']) . '</h1>'
-        . '<p class="sub">Date: ' . e(date('d/m/Y', strtotime($r['issued_on']))) . '</p>'
+        . '<p class="sub">Date: ' . e(date('d/m/Y', strtotime($r['issued_on']))) . ($ogm !== '' ? ' &middot; Structured reference (OGM/VCS): <span class="mono">' . e($ogm) . '</span>' : '') . '</p>'
         . '<p class="invoice-to"><strong>To</strong><br>' . $to . '</p>'
         . '<table class="invoice-table"><thead><tr><th scope="col">Description</th><th scope="col" class="num">Amount (EUR)</th></tr></thead><tbody>'
         . '<tr><td>' . e($lines[$r['plan']] ?? 'LoopCasts') . '</td><td class="num">' . e(eur_be((int)$r['amount_excl_cents'])) . '</td></tr>'

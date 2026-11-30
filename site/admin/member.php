@@ -170,7 +170,7 @@ admin_page_start('Member: ' . $member['name'], $actor, 'members');
       <section class="card card-danger">
         <h2>Revoke access</h2>
         <p class="sub">Immediately ends subscription access as of yesterday. Requires a mandatory reason.</p>
-        <form class="form" method="post" action="/admin/member.php?id=<?= (int)$member['id'] ?>">
+        <form class="form" method="post" action="/admin/member.php?id=<?= (int)$member['id'] ?>" data-confirm="Immediately revoke this member's active subscription?" data-confirm-danger="1">
           <?= csrf_field() ?>
           <input type="hidden" name="id" value="<?= (int)$member['id'] ?>">
           <input type="hidden" name="action" value="revoke">

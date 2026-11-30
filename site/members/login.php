@@ -50,22 +50,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 page_start('Log in', false, '', 'login');
 ?>
-<div class="auth">
-  <div class="card">
-    <h1>Log in to LoopCasts</h1>
-    <p class="sub">Welcome back. Use the email address you ordered with.</p>
-    <?php if ($notice): ?><p class="<?= e($notice['class']) ?>"><?= e($notice['text']) ?></p><?php endif; ?>
-    <?php if ($error): ?><p class="notice notice-error" role="alert"><?= e($error) ?></p><?php endif; ?>
-    <form class="form" method="post" action="/members/login.php">
-      <?= csrf_field() ?>
-      <div class="field"><label for="email">Email</label>
-        <input id="email" name="email" type="text" autocomplete="username" value="<?= e($email) ?>"></div>
-      <div class="field"><label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password"></div>
-      <button class="btn btn-block" type="submit">Log in</button>
-    </form>
-    <p class="auth-foot"><a href="/members/forgot.php">Forgot your password?</a></p>
+<div class="auth-stage">
+  <canvas class="sparkle-canvas sparkle-subtle" data-theme="light" aria-hidden="true"></canvas>
+  <div class="auth">
+    <div class="card">
+      <h1>Log in to LoopCasts</h1>
+      <p class="sub">Welcome back. Use the email address you ordered with.</p>
+      <?php if ($notice): ?><p class="<?= e($notice['class']) ?>"><?= e($notice['text']) ?></p><?php endif; ?>
+      <?php if ($error): ?><p class="notice notice-error" role="alert"><?= e($error) ?></p><?php endif; ?>
+      <form class="form" method="post" action="/members/login.php">
+        <?= csrf_field() ?>
+        <div class="field"><label for="email">Email</label>
+          <input id="email" name="email" type="text" autocomplete="username" value="<?= e($email) ?>"></div>
+        <div class="field"><label for="password">Password</label>
+          <div class="pw-wrap">
+            <input id="password" name="password" type="password" autocomplete="current-password">
+            <button class="pw-toggle" type="button" data-toggle-password="password" aria-pressed="false">Show</button>
+          </div>
+        </div>
+        <button class="btn btn-block" type="submit">Log in</button>
+      </form>
+      <a class="btn btn-quiet btn-block stack-top-sm" href="/members/forgot.php">Forgot your password?</a>
+    </div>
+    <p class="auth-foot">No account yet? You get one automatically when you <a href="/index.html#pricing">order a plan</a>.</p>
   </div>
-  <p class="auth-foot">No account yet? You get one automatically when you <a href="/index.html#pricing">order a plan</a>.</p>
 </div>
 <?php page_end();

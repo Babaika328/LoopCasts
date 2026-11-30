@@ -12,7 +12,7 @@ if (!in_array($status, $validStatuses, true)) {
     $status = 'open';
 }
 $source = (string)($_GET['source'] ?? 'all');
-if (!in_array($source, ['all', 'profile', 'email'], true)) {
+if (!in_array($source, ['all', 'profile', 'web', 'email'], true)) {
     $source = 'all';
 }
 $page = max(1, (int)($_GET['page'] ?? 1));
@@ -76,6 +76,7 @@ admin_page_start('Tickets', $actor, 'tickets');
     <select name="source" aria-label="Filter by source">
       <option value="all"<?= $source === 'all' ? ' selected' : '' ?>>All sources</option>
       <option value="profile"<?= $source === 'profile' ? ' selected' : '' ?>>Profile</option>
+      <option value="web"<?= $source === 'web' ? ' selected' : '' ?>>Web contact form</option>
       <option value="email"<?= $source === 'email' ? ' selected' : '' ?>>Email</option>
     </select>
     <button class="btn btn-sm" type="submit">Filter</button>

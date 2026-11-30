@@ -33,6 +33,13 @@ def test_every_single_course_costs_47_19_with_vat(course):
     assert payment["metadata"]["course"] == course
 
 
+def test_single_course_query_param_prefills_selected_course():
+    import urllib.parse
+    course = "Cron and schedulers"
+    status, _, body = site("GET", "/order.php?plan=single&course=" + urllib.parse.quote_plus(course))
+    assert status == 200 and f"<option selected>{course}</option>" in body
+
+
 def test_a_course_that_does_not_exist_is_refused():
     status, headers, body, _ = place_order(plan="single", course="Hacking for beginners")
     assert status == 200 and "location" not in headers and "Choose a course" in body
@@ -102,7 +109,9 @@ def test_an_open_payment_shows_the_checkout_with_the_amount():
 
 def test_paying_shows_the_result_and_then_the_thank_you_page():
     pid, _ = new_payment()
-    assert "Payment paid" in pay(pid, "pay")
+    checkout = pay(pid, "pay")
+    assert "Payment paid" in checkout
+    assert f'data-auto-redirect="/order-done.php?id={pid}"' in checkout and 'http-equiv="refresh"' in checkout
     status, _, body = site("GET", f"/order-done.php?id={pid}")
     assert status == 200 and "your payment was received" in body and "€180.29" in body
 

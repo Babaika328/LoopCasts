@@ -1,82 +1,74 @@
 # Running the project on a new machine
 
-Everything that is code lives in git. These things do not, and are set up by hand on each machine:
-the database content (starts empty), the n8n login, the n8n credentials (passwords and keys), and the `.env` file.
-Allow about an hour the first time, mostly downloads. Do one full dry run before the defence.
+Everything that is code lives in git (including minimal `.ddev/config.yaml` and phpMyAdmin add-on files).
+Secrets, database rows, n8n login, and `.env` files stay local and are recreated automatically.
 
 ## 1. Install once
-Docker Desktop, then on Windows WSL2 with Ubuntu, git, and DDEV inside Ubuntu (see `pre-build-plan.md`).
-On Linux or macOS: Docker, git and DDEV directly. For the automatic tests, also inside Ubuntu:
-`sudo apt-get install -y python3-pytest`.
+- **Windows:** Docker Desktop, WSL2 with Ubuntu, `git`, `ddev`, and `python3-pytest` inside Ubuntu.
+- **Linux / macOS:** Docker, `git`, `ddev`, and `python3-pytest`.
 
-## 2. Get the project (inside Ubuntu, in the Linux home folder, not on the Windows desktop)
+## 2. One-command bootstrap (inside Linux / WSL2 home folder)
 ```bash
 git clone <your repository url> ~/LoopCasts
 cd ~/LoopCasts
-cp .env.example .env                 # optional: only needed if overriding local dev defaults
+bash setup.sh
+```
+`setup.sh` copies `.env.example` → `.env`, generates a fresh `N8N_ENCRYPTION_KEY` in `n8n/.env`, starts DDEV + n8n, loads `db/schema.sql`, seeds the local dev admin (**Login: `1`** / **Password: `1`**), and runs `bash check.sh`.
+
+### Manual equivalent (if you prefer step-by-step)
+```bash
+cp .env.example .env
 echo "N8N_ENCRYPTION_KEY=$(openssl rand -hex 32)" > n8n/.env
 bash start.sh
 ddev mysql < db/schema.sql
 ddev exec php cli/create-admin.php --seed-dev
 ```
-Minimal `.ddev/` configuration (`.ddev/config.yaml` and the phpMyAdmin add-on definition) is committed in git, while `.ddev/.gitignore` excludes generated compose files, TLS certs, Traefik files, and `config.local.yaml`. Because of that, `ddev start` recreates all local container files with the same PHP version (8.3) and MariaDB (11.8) settings automatically.
 
-A new n8n key is fine on a new machine, because the credentials are created again below. Loading `db/schema.sql` is safe to repeat at any time.
+### Creating custom staff or admin accounts
+```bash
+ddev exec php cli/create-admin.php marieke@loopcasts.be "Marieke De Smet" admin "Strong-Pass-2026!"
+ddev exec php cli/create-admin.php lotte@loopcasts.be "Lotte Janssens" staff "Strong-Pass-2026!"
+```
 
-### Creating Admin & Staff accounts
-- **Local dev test account:** `ddev exec php cli/create-admin.php --seed-dev` creates **Login: `1`** / **Password: `1`** with `role = admin` (refuses to run if `APP_ENV=production`).
-- **Custom staff or admin account:**
-  ```bash
-  ddev exec php cli/create-admin.php marieke@loopcasts.be "Marieke De Smet" admin "Strong-Pass-2026!"
-  ddev exec php cli/create-admin.php lotte@loopcasts.be "Lotte Janssens" staff "Strong-Pass-2026!"
-  ```
-
-## 3. n8n (open http://localhost:5678)
-1. Create the owner account (any email and password, it stays on this machine).
-2. Import every file in `n8n/workflows/`: Workflows, then Import from file.
-3. Create the credentials (these are the names the nodes expect):
+## 3. n8n setup (http://localhost:5678, ~2 minutes)
+1. Create the local owner account (stays on this machine).
+2. Import every file in `n8n/workflows/` (`Workflows` → `Import from file`).
+3. Create the credentials (these are the exact names the nodes expect):
 
 | Name | Type | Values |
 |---|---|---|
 | MySQL account | MySQL | host `ddev-loopcasts-db`, port `3306`, database `db`, user `db`, password `db`, SSL off |
 | Payment simulator | Header Auth | name `Authorization`, value `Bearer test_local_simulator` |
 | Members API | Header Auth | name `Authorization`, value `Bearer test_local_members` |
-| Mailpit (SMTP) | SMTP | host `ddev-loopcasts-web`, port `1025`, SSL off, no user or password |
-| Groq | Groq API | your own API key (never commit it), only needed for the AI step |
+| SMTP account | SMTP | host `ddev-loopcasts-web`, port `1025`, SSL off, no user or password |
+| Groq | Groq API | your own API key (never commit it), needed for Phase 4 AI triage |
 
-4. Open every imported workflow, click each node that shows a credential warning and choose the credential above.
-5. In `Payment paid to order`: Settings, Error Workflow, choose `Error alert`.
-6. Publish all workflows (the error workflow too). Only published workflows receive webhooks.
+4. Open each imported workflow, select the credentials above on any node with a warning.
+5. In `Payment paid to order`: **Settings → Error Workflow → `Error alert`**.
+6. **Publish** both workflows. Only published workflows receive webhooks.
 
-The keys `test_local_simulator` and `test_local_members` are development defaults, not secrets. A real deployment sets
-`MEMBERS_API_KEY` and friends in the environment (see `.env.example` and `n8n/env.example`).
-
-## 4. Check
+## 4. Verify everything
 ```bash
-bash check.sh          # every line OK
-bash test.sh --fast    # site, database, accounts, admin, security: under a minute
-bash test.sh           # everything, including the n8n flow and the emails (longer; the workflows must be published)
+bash check.sh                              # all 9 stack & invoice-math checks OK
+python3 easter-egg/run-moo.py --self-test  # MOO Belgian OGM Mod-97 self-test
+python3 scripts/check-versions.py          # PHP, MariaDB, n8n EOL / update check
+bash test.sh --fast                        # site, DB, accounts, admin, contact, security
+bash test.sh                               # full suite including n8n + Mailpit emails
 ```
-Open https://loopcasts.ddev.site, order a plan, press Pay, then open Mailpit (`ddev describe` shows its address). You
-should see the invoice and the welcome email. Follow the welcome link, choose a password, log in.
-You can also log in at https://loopcasts.ddev.site/members/login.php with `1` / `1` and open https://loopcasts.ddev.site/admin/.
 
-The emails of the site itself (password reset, ticket replies) are sent by PHP straight to Mailpit when running in DDEV, with no setup.
-
-## 5. Before a demo
-- `bash reset-demo.sh` clears orders, payments, invoices, members, tickets, and audit logs. Empty the Mailpit inbox too.
-- After `reset-demo.sh`, re-seed the local dev admin if you want to demo `/admin/`:
+## 5. Before a live demo on another machine
+- Run `bash reset-demo.sh` to clear test rows, then re-seed `1` / `1`:
   `ddev exec php cli/create-admin.php --seed-dev`
-- The AI step needs internet and the Groq key on the machine you show it on.
-- DDEV may ask for permission to edit the hosts file once on a new network. Allow it.
-- Keep a short screen recording as a fallback.
+- Empty the Mailpit inbox (`ddev mailpit` or `https://loopcasts.ddev.site:8026`).
+- Run `bash test.sh` once after importing the n8n workflows on the demo laptop.
+- Keep a short screen recording as a backup in case Wi-Fi drops.
 
-## If something does not start
-- `bash check.sh` says which part is down. Docker Desktop must be running first.
-- Port 5678 or 80 already used: stop the other program, or `ddev poweroff` and start again.
-- `ddev: command not found` on Windows: you are in PowerShell, open the Ubuntu terminal instead.
-
-## Moving a machine exactly as it is (optional)
-Database: `ddev export-db --file=backup.sql.gz` on the old machine and `ddev import-db --file=backup.sql.gz` on the new one.
-n8n: the volume `n8n_data` holds workflows, credentials and the n8n login, and it only works together with the same
-`N8N_ENCRYPTION_KEY`. Rebuilding from git as above is cleaner, and it is also the proof that someone else can run the project.
+## Moving a populated database snapshot (optional)
+If you want to bring existing demo rows directly:
+```bash
+# Old machine:
+ddev export-db --file=loopcasts-demo.sql.gz
+# New machine (after bash setup.sh):
+ddev import-db --file=loopcasts-demo.sql.gz
+```
+*(Do not commit `*.sql.gz` dumps to git.)*

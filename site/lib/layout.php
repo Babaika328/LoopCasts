@@ -2,11 +2,22 @@
 declare(strict_types=1);
 require_once __DIR__ . '/bootstrap.php';
 
-// One header for every PHP page, in the layout most course/SaaS sites use:
-// logo (= home) on the left, the two content links next to it, and account actions on the right.
-//   Logged out: Log in  [Get started]
-//   Logged in:  (Admin)  My account  Log out
-// $active marks the current section: 'courses', 'pricing', 'account', 'admin' or 'login'.
+function brand_mark_svg(string $gradId = 'lc-grad-nav'): string
+{
+    return '<svg class="brand-mark" viewBox="0 0 28 24" fill="none" aria-hidden="true">'
+        . '<defs><linearGradient id="' . e($gradId) . '" x1="0" y1="0" x2="28" y2="24" gradientUnits="userSpaceOnUse">'
+        . '<stop offset="0%" stop-color="#4285f4"/><stop offset="28%" stop-color="#ea4335"/>'
+        . '<stop offset="54%" stop-color="#fbbc05"/><stop offset="78%" stop-color="#34a853"/>'
+        . '<stop offset="91%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#f97316"/>'
+        . '</linearGradient></defs>'
+        . '<path d="M8.5 6.5C5.2 6.5 2.5 9.1 2.5 12.2C2.5 15.3 5.2 17.8 8.5 17.8C12.4 17.8 15.6 6.5 19.5 6.5C22.8 6.5 25.5 9.1 25.5 12.2C25.5 15.3 22.8 17.8 19.5 17.8C16.9 17.8 14.8 14.6 13.6 12" stroke="url(#' . e($gradId) . ')" stroke-width="2.6" stroke-linecap="round"/>'
+        . '<path d="M12.5 9.2L14 12.2L10.8 12.4" stroke="url(#' . e($gradId) . ')" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'
+        . '</svg>';
+}
+
+// One header for every PHP page, matching the Google Antigravity layout:
+// logo on the left, clean nav links next to it, and small pill actions on the right.
+// $active marks: 'courses', 'how', 'pricing', 'support', 'account', 'admin', or 'login'.
 function page_start(string $title, bool $noCache = false, string $width = 'narrow', string $active = ''): void
 {
     header('Content-Type: text/html; charset=utf-8');
@@ -21,9 +32,10 @@ function page_start(string $title, bool $noCache = false, string $width = 'narro
         '<a class="nav-link' . ($active === $key ? ' is-active' : '') . '" href="' . $href . '">' . $label . '</a>';
 
     if ($me) {
-        $actions = (in_array($me['role'] ?? 'member', ['staff', 'admin'], true) ? $link('/admin/', 'Admin', 'admin') : '')
-            . $link('/members/', 'My account', 'account')
-            . '<form class="inline-form" method="post" action="/members/logout.php">' . csrf_field()
+        $isStaff = in_array($me['role'] ?? 'member', ['staff', 'admin'], true);
+        $actions = ($isStaff ? '<a class="btn btn-quiet btn-sm" href="/admin/">Admin</a>' : '')
+            . '<a class="btn btn-sm" href="/members/">My account</a>'
+            . '<form class="inline-form" method="post" action="/members/logout.php" data-confirm="Are you sure you want to log out?">' . csrf_field()
             . '<button class="nav-link" type="submit">Log out</button></form>';
     } else {
         $actions = $link('/members/', 'Log in', 'login')
@@ -35,17 +47,26 @@ function page_start(string $title, bool $noCache = false, string $width = 'narro
         . '<title>' . e($title) . ': LoopCasts</title><link rel="stylesheet" href="/style.css"></head><body>'
         . '<a class="skip" href="#main">Skip to content</a>'
         . '<header class="bar"><div class="wrap bar-inner">'
-        . '<a class="brand" href="/index.html">LoopCasts</a>'
-        . '<nav class="nav-primary" aria-label="Main">' . $link('/index.html#courses', 'Courses', 'courses') . $link('/index.html#pricing', 'Pricing', 'pricing') . '</nav>'
+        . '<a class="brand" href="/index.html">' . brand_mark_svg() . '<span>LoopCasts</span></a>'
+        . '<nav class="nav-primary" aria-label="Main">'
+        . $link('/index.html#courses', 'Courses', 'courses')
+        . $link('/index.html#how-it-works', 'How it works', 'how')
+        . $link('/index.html#pricing', 'Pricing', 'pricing')
+        . $link('/contact.php', 'Support', 'support')
+        . '</nav>'
         . '<div class="nav-actions">' . $actions . '</div>'
-        . '</div></header>'
+        . '</div><div class="scroll-progress-bar" aria-hidden="true"></div></header>'
         . '<main id="main" class="' . $mainClass . '">';
 }
 
-// Title + tabs shown on every account page. Tabs are the only in-page navigation, so no extra back buttons are needed.
+// Title + tabs shown on every account page.
 function account_header(array $member, string $active): void
 {
-    $tabs = ['overview' => ['/members/', 'Overview'], 'profile' => ['/members/profile.php', 'Profile & privacy'], 'password' => ['/members/password.php', 'Password']];
+    $tabs = [
+        'overview' => ['/members/', 'Overview'],
+        'profile'  => ['/members/profile.php', 'Profile & privacy'],
+        'password' => ['/members/password.php', 'Password'],
+    ];
     echo '<div class="page-head"><h1>My account</h1><p>Hello, ' . e($member['name']) . ' &middot; ' . e($member['email']) . '</p></div>'
         . '<nav class="tabs no-print" aria-label="Account">';
     foreach ($tabs as $key => [$href, $label]) {
@@ -67,6 +88,9 @@ function checkout_steps(int $current): string
 
 function page_end(): void
 {
-    echo '</main><footer class="foot"><div class="wrap"><p><strong>LoopCasts BV</strong></p><p>Fietsstraat 12 bus 2, 9000 Gent &middot; VAT BE 0712.345.678</p>'
-        . '<p class="fine">&copy; 2026 LoopCasts BV</p></div></footer></body></html>';
+    echo '</main><footer class="foot"><div class="wrap foot-inner">'
+        . '<div><p><strong>LoopCasts BV</strong></p><p>Fietsstraat 12 bus 2, 9000 Gent &middot; VAT BE 0712.345.678</p>'
+        . '<p class="fine">&copy; 2026 LoopCasts BV</p></div>'
+        . '<div class="actions"><a href="/index.html#courses">Courses</a><a href="/index.html#how-it-works">How it works</a><a href="/index.html#pricing">Pricing</a><a href="/contact.php">Support</a><a href="/members/">Account</a></div>'
+        . '</div></footer><script src="/motion.js" defer></script></body></html>';
 }

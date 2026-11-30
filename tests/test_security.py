@@ -27,8 +27,10 @@ def test_pages_use_no_inline_script_or_style_so_the_policy_can_stay_strict():
     paths = ["/order.php", "/order.php?plan=single", "/members/login.php", "/members/forgot.php",
              "/members/set-password.php?token=abc", f"/pay/checkout.php?id={pid}", f"/order-done.php?id={pid}"]
     email, jar = logged_in_member()
-    for path in paths + ["/members/", "/members/profile.php", "/members/password.php"]:
-        body = site("GET", path, jar=jar if path.startswith("/members/") and path not in ("/members/login.php", "/members/forgot.php") and "set-password" not in path else None)[2]
+    assert site("GET", "/motion.js")[0] == 200
+    for path in paths + ["/members/", "/members/profile.php", "/members/password.php", "/contact.php", "/index.html"]:
+        is_member_private = path.startswith("/members/") and path not in ("/members/login.php", "/members/forgot.php") and "set-password" not in path
+        body = site("GET", path, jar=jar if is_member_private else None)[2]
         assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", body), f"inline script on {path}"
         assert not re.search(r"\sstyle=", body) and "<style" not in body, f"inline style on {path}"
 

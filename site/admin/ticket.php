@@ -141,7 +141,7 @@ admin_page_start('Ticket #' . $ticket['id'], $actor, 'tickets');
         <button class="btn" type="submit" name="action" value="approve_send">Approve &amp; send email</button>
         <button class="btn btn-quiet" type="submit" name="action" value="approve">Approve draft only</button>
         <button class="btn btn-quiet" type="submit" name="action" value="close">Mark closed</button>
-        <button class="btn btn-danger" type="submit" name="action" value="reject">Reject</button>
+        <button class="btn btn-danger" type="submit" name="action" value="reject" data-confirm="Mark this support ticket as rejected?" data-confirm-danger="1">Reject</button>
       </div>
     </form>
   </section>

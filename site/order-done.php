@@ -30,7 +30,7 @@ echo checkout_steps($p !== null && $p['status'] === 'paid' ? 3 : 2);
   <?php if ($order && !empty($order['invoice_number'])): ?>
     <p class="notice">Order #<?= (int)$order['id'] ?> is confirmed and invoice <strong><?= e($order['invoice_number']) ?></strong> has been issued. Check your inbox for your invoice and login link.</p>
   <?php else: ?>
-    <p class="notice notice-info">Your payment is confirmed and being processed automatically by our order workflow. Your invoice and login email will arrive shortly.</p>
+    <p class="notice notice-info" data-poll-reload="2500">Your payment is confirmed and being processed automatically by our order workflow. Your invoice and login email will arrive shortly.</p>
   <?php endif; ?>
   <a class="btn" href="/members/">Go to my account</a>
 <?php elseif ($p['status'] === 'open'): ?>

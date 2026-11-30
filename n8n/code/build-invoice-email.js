@@ -9,6 +9,19 @@ const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
 const eur = (cents) => '€ ' + (Number(cents) / 100).toFixed(2).replace('.', ',');
 const day = (d) => new Date(d).toLocaleDateString('en-GB', { timeZone: 'Europe/Brussels' });
 
+// Belgian structured payment reference (OGM/VCS Mod-97) matching ogm_reference() and easter-egg/ogm-mod97.moo
+function ogmRef(invoiceNumber) {
+  const m = String(invoiceNumber ?? '').match(/^(\d{4})-(\d{1,6})$/);
+  if (!m) return '';
+  const base = m[1] + m[2].padStart(6, '0');
+  let rem = 0;
+  for (let i = 0; i < 10; i += 2) {
+    rem = (rem * 100 + Number(base.slice(i, i + 2))) % 97;
+  }
+  if (rem === 0) rem = 97;
+  return `+++${base.slice(0, 3)}/${base.slice(3, 7)}/${base.slice(7)}${String(rem).padStart(2, '0')}+++`;
+}
+
 const names = {
   monthly: 'Monthly subscription LoopCasts',
   yearly: 'Yearly subscription LoopCasts',
@@ -25,60 +38,70 @@ if (Number(order.amount_excl_cents) + Number(order.vat_cents) !== total) {
 }
 
 const row = (label, value, highlight) =>
-  `<tr style="${highlight ? 'background:#edf8f3;' : ''}">` +
-  `<td style="padding:11px 12px;border-top:1px solid #e4ddd3;${highlight ? 'font-weight:bold;color:#13382b;' : 'color:#1c1917;'}">${label}</td>` +
-  `<td align="right" style="padding:11px 12px;border-top:1px solid #e4ddd3;white-space:nowrap;${highlight ? 'font-weight:bold;color:#1f7a5c;font-size:15px;' : 'color:#1c1917;'}">${value}</td></tr>`;
+  `<tr style="${highlight ? 'background:#f8f9fa;' : ''}">` +
+  `<td style="padding:11px 14px;border-top:1px solid #e8eaed;${highlight ? 'font-weight:bold;color:#111111;' : 'color:#202124;'}">${label}</td>` +
+  `<td align="right" style="padding:11px 14px;border-top:1px solid #e8eaed;white-space:nowrap;${highlight ? 'font-weight:bold;color:#111111;font-size:15px;' : 'color:#202124;'}">${value}</td></tr>`;
 
 const vatLabel = reverse ? 'VAT 0% (VAT reverse charged)' : 'VAT 21%';
+const ogm = ogmRef(inv.invoice_number);
+
+const spectrumBar = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>` +
+  `<td width="22%" style="height:4px;background:#4285f4;font-size:0;line-height:0;">&nbsp;</td>` +
+  `<td width="20%" style="height:4px;background:#ea4335;font-size:0;line-height:0;">&nbsp;</td>` +
+  `<td width="20%" style="height:4px;background:#fbbc05;font-size:0;line-height:0;">&nbsp;</td>` +
+  `<td width="20%" style="height:4px;background:#34a853;font-size:0;line-height:0;">&nbsp;</td>` +
+  `<td width="9%" style="height:4px;background:#8b5cf6;font-size:0;line-height:0;">&nbsp;</td>` +
+  `<td width="9%" style="height:4px;background:#f97316;font-size:0;line-height:0;">&nbsp;</td></tr></table>`;
 
 const html = `<!doctype html>
-<html lang="en"><body style="margin:0;padding:0;background:#faf8f4;font-family:Arial,Helvetica,sans-serif;color:#1c1917;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf8f4;padding:28px 12px;"><tr><td align="center">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border:1px solid #e4ddd3;border-radius:12px;overflow:hidden;">
-  <tr><td style="background:#13382b;padding:22px 32px;border-bottom:4px solid #1f7a5c;">
+<html lang="en"><body style="margin:0;padding:0;background:#f5f5f7;font-family:Arial,Helvetica,sans-serif;color:#111111;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f7;padding:28px 12px;"><tr><td align="center">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border:1px solid #e8eaed;border-radius:14px;overflow:hidden;">
+  <tr><td>${spectrumBar}</td></tr>
+  <tr><td style="padding:22px 32px;border-bottom:1px solid #e8eaed;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
       <td>
-        <div style="font-size:21px;font-weight:bold;color:#ffffff;">LoopCasts</div>
-        <div style="font-size:12px;color:#a7d7c2;margin-top:3px;">LoopCasts BV &middot; Gent &middot; VAT BE 0712.345.678</div>
+        <span style="font-size:18px;font-weight:bold;color:#111111;">LoopCasts</span>
+        <span style="font-size:12px;color:#5f6368;margin-left:10px;">Gent &middot; VAT BE 0712.345.678</span>
       </td>
       <td align="right" valign="middle">
-        <span style="display:inline-block;background:#d6f0e4;color:#13382b;font-size:11px;font-weight:bold;padding:5px 10px;border-radius:999px;letter-spacing:0.04em;">PAID ONLINE</span>
+        <span style="display:inline-block;background:#e6f4ea;color:#137333;font-size:11px;font-weight:bold;padding:5px 11px;border-radius:999px;">PAID ONLINE</span>
       </td>
     </tr></table>
   </td></tr>
   <tr><td style="padding:26px 32px 12px;">
-    <div style="font-size:12px;font-weight:bold;letter-spacing:0.06em;color:#1f7a5c;text-transform:uppercase;">Tax Invoice</div>
-    <div style="font-size:26px;font-weight:bold;color:#13382b;margin-top:4px;">Invoice ${esc(inv.invoice_number)}</div>
-    <div style="font-size:14px;color:#57534e;margin-top:4px;">Issued on ${esc(day(inv.issued_on))}</div>
+    <div style="font-size:11px;font-weight:bold;letter-spacing:0.06em;color:#5f6368;text-transform:uppercase;">Tax Invoice</div>
+    <div style="font-size:26px;font-weight:bold;color:#111111;margin-top:4px;letter-spacing:-0.02em;">Invoice ${esc(inv.invoice_number)}</div>
+    <div style="font-size:13px;color:#5f6368;margin-top:4px;">Issued on ${esc(day(inv.issued_on))}${ogm ? ` &middot; Ref: <span style="font-family:monospace;color:#111111;">${esc(ogm)}</span>` : ''}</div>
   </td></tr>
   <tr><td style="padding:8px 32px 18px;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf8f4;border:1px solid #e4ddd3;border-radius:8px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f8f9fa;border:1px solid #e8eaed;border-radius:10px;">
       <tr><td style="padding:14px 16px;font-size:14px;line-height:1.6;">
-        <div style="font-size:11px;font-weight:bold;letter-spacing:0.05em;color:#57534e;text-transform:uppercase;margin-bottom:4px;">Billed to</div>
+        <div style="font-size:11px;font-weight:bold;letter-spacing:0.05em;color:#5f6368;text-transform:uppercase;margin-bottom:4px;">Billed to</div>
         <strong>${esc(order.company || order.name)}</strong><br>${order.company ? esc(order.name) + '<br>' : ''}${order.vat_number ? 'VAT ' + esc(order.vat_number) + '<br>' : ''}${esc(order.email)}
       </td></tr>
     </table>
   </td></tr>
   <tr><td style="padding:0 32px 16px;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;border:1px solid #e4ddd3;border-radius:8px;overflow:hidden;">
-      <tr style="background:#f2ede6;"><td style="padding:9px 12px;color:#57534e;font-size:12px;font-weight:bold;text-transform:uppercase;">Description</td><td align="right" style="padding:9px 12px;color:#57534e;font-size:12px;font-weight:bold;text-transform:uppercase;">Amount (EUR)</td></tr>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;border:1px solid #e8eaed;border-radius:10px;overflow:hidden;">
+      <tr style="background:#f8f9fa;"><td style="padding:10px 14px;color:#5f6368;font-size:11px;font-weight:bold;text-transform:uppercase;">Description</td><td align="right" style="padding:10px 14px;color:#5f6368;font-size:11px;font-weight:bold;text-transform:uppercase;">Amount (EUR)</td></tr>
       ${row(esc(description), eur(order.amount_excl_cents), false)}
       ${row(vatLabel, eur(order.vat_cents), false)}
       ${row('Total paid', eur(total), true)}
     </table>
   </td></tr>
-  <tr><td style="padding:6px 32px 26px;font-size:14px;line-height:1.6;color:#57534e;">
-    Paid online. You can also view or print this invoice anytime in your LoopCasts account. Thank you for learning with LoopCasts!
+  <tr><td style="padding:6px 32px 26px;font-size:14px;line-height:1.6;color:#5f6368;">
+    Paid online. You can view or print this invoice anytime in your LoopCasts account. Thank you for learning with LoopCasts!
   </td></tr>
-  <tr><td style="background:#f2ede6;border-top:1px solid #e4ddd3;padding:16px 32px;font-size:12px;color:#57534e;">
-    <strong style="color:#1c1917;">LoopCasts BV</strong> &middot; Fietsstraat 12 bus 2, 9000 Gent &middot; VAT BE 0712.345.678
+  <tr><td style="background:#f8f9fa;border-top:1px solid #e8eaed;padding:16px 32px;font-size:12px;color:#5f6368;">
+    <strong style="color:#111111;">LoopCasts BV</strong> &middot; Fietsstraat 12 bus 2, 9000 Gent &middot; VAT BE 0712.345.678
   </td></tr>
 </table>
 </td></tr></table>
 </body></html>`;
 
 const text = `LoopCasts BV — Invoice ${inv.invoice_number}\n` +
-  `Date: ${day(inv.issued_on)}\n\n` +
+  `Date: ${day(inv.issued_on)}${ogm ? `\nStructured reference (OGM/VCS): ${ogm}` : ''}\n\n` +
   `To: ${order.company || order.name} (${order.email})\n` +
   `${description}: ${eur(order.amount_excl_cents)}\n` +
   `${vatLabel}: ${eur(order.vat_cents)}\n` +

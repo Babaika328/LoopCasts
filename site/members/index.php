@@ -22,7 +22,7 @@ $endsSoon = $member['access_until'] !== null && (int)$member['days_left'] <= 30;
 page_start('Your account', true, 'narrow', 'account');
 account_header($member, 'overview');
 ?>
-<section class="card">
+<section class="card<?= ($member['access_until'] !== null && (int)$member['active'] === 1) ? ' card-dark-accent' : '' ?>">
   <h2>Subscription</h2>
   <?php if ($member['access_until'] === null): ?>
     <p class="notice notice-info">You have no active subscription.</p>

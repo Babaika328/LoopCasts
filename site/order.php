@@ -24,6 +24,12 @@ if ($member && $_SERVER['REQUEST_METHOD'] !== 'POST') {
     $v['name'] = $member['name'];
     $v['email'] = $member['email'];
 }
+if ($planKey === 'single' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
+    $reqCourse = trim((string)($_GET['course'] ?? ''));
+    if (in_array($reqCourse, $courses, true)) {
+        $v['course'] = $reqCourse;
+    }
+}
 
 $errors = [];
 $limited = false;
@@ -99,7 +105,7 @@ echo checkout_steps(1);
     <p class="notice notice-error" role="alert">Check the <?= count($errors) === 1 ? 'highlighted field' : count($errors) . ' highlighted fields' ?> and try again.</p>
 <?php endif; ?>
 
-    <form class="form" method="post" action="order.php" novalidate>
+    <form class="form" method="post" action="order.php" data-plan-cents="<?= (int)$plan['cents'] ?>" novalidate>
       <input type="hidden" name="plan" value="<?= e($planKey) ?>">
 
       <div class="field">
@@ -155,6 +161,15 @@ echo checkout_steps(1);
 <?php endforeach; ?>
         </select>
         <?= field_error($errors, 'country') ?>
+      </div>
+
+      <div class="summary dark-summary" id="vat-preview">
+        <h3>Price summary</h3>
+        <dl class="facts">
+          <dt>Subtotal (excl. VAT)</dt><dd><?= e(euro((int)$plan['cents'])) ?></dd>
+          <dt id="vat-preview-rule">Belgian VAT 21%</dt><dd id="vat-preview-vat"><?= e(euro(vat_cents((int)$plan['cents'], 'belgian_21'))) ?></dd>
+          <dt>Total (incl. VAT)</dt><dd id="vat-preview-total"><?= e(euro((int)$plan['cents'] + vat_cents((int)$plan['cents'], 'belgian_21'))) ?></dd>
+        </dl>
       </div>
 
       <button class="btn btn-block" type="submit">Continue to payment</button>

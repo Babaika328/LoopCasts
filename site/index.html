@@ -1,128 +1,376 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="snap-page">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LoopCasts: video courses on workflow automation</title>
-  <meta name="description" content="Video courses on n8n, APIs and AI agents. Two new videos every week.">
+  <meta name="description" content="Video courses on n8n, APIs and AI agents. Two new videos every week from Ghent.">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
 
-  <!-- Same header as the PHP pages. This page is static (no PHP, smaller attack surface), so /nav.js asks
-       /members/me.php whether the visitor is logged in and swaps "Log in / Get started" for the account links. -->
   <header class="bar">
     <div class="wrap bar-inner">
-      <a class="brand" href="/index.html">LoopCasts</a>
+      <a class="brand" href="/index.html">
+        <svg class="brand-mark" viewBox="0 0 28 24" fill="none" aria-hidden="true">
+          <defs><linearGradient id="lc-grad-nav" x1="0" y1="0" x2="28" y2="24" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#4285f4"/><stop offset="28%" stop-color="#ea4335"/>
+            <stop offset="54%" stop-color="#fbbc05"/><stop offset="78%" stop-color="#34a853"/>
+            <stop offset="91%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#f97316"/>
+          </linearGradient></defs>
+          <path d="M8.5 6.5C5.2 6.5 2.5 9.1 2.5 12.2C2.5 15.3 5.2 17.8 8.5 17.8C12.4 17.8 15.6 6.5 19.5 6.5C22.8 6.5 25.5 9.1 25.5 12.2C25.5 15.3 22.8 17.8 19.5 17.8C16.9 17.8 14.8 14.6 13.6 12" stroke="url(#lc-grad-nav)" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M12.5 9.2L14 12.2L10.8 12.4" stroke="url(#lc-grad-nav)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>LoopCasts</span>
+      </a>
       <nav class="nav-primary" aria-label="Main">
         <a class="nav-link" href="#courses">Courses</a>
+        <a class="nav-link" href="#how-it-works">How it works</a>
         <a class="nav-link" href="#pricing">Pricing</a>
+        <a class="nav-link" href="/contact.php">Support</a>
       </nav>
       <div class="nav-actions" id="nav-actions">
         <a class="nav-link" href="/members/">Log in</a>
         <a class="btn btn-sm" href="#pricing">Get started</a>
       </div>
     </div>
+    <div class="scroll-progress-bar" aria-hidden="true"></div>
   </header>
 
+  <nav class="slide-dots" aria-label="Slide navigation">
+    <a class="slide-dot is-active" href="#top" data-dot="top" title="Overview" aria-label="Jump to Overview"></a>
+    <a class="slide-dot" href="#courses" data-dot="courses" title="Courses" aria-label="Jump to Courses"></a>
+    <a class="slide-dot" href="#how-it-works" data-dot="how" title="How it works" aria-label="Jump to How it works"></a>
+    <a class="slide-dot" href="#pricing" data-dot="pricing" title="Pricing" aria-label="Jump to Pricing"></a>
+    <a class="slide-dot" href="#about" data-dot="about" title="Team & FAQ" aria-label="Jump to Team and FAQ"></a>
+    <a class="slide-dot" href="#cta" data-dot="cta" title="Get started" aria-label="Jump to Get started"></a>
+  </nav>
+
   <main id="main">
-    <section class="hero">
-      <div class="wrap hero-grid">
-        <div>
-          <span class="eyebrow">Made in Ghent &middot; 2 new videos every week</span>
-          <h1>Video courses for people who automate their work</h1>
-          <p class="lead">Over 50 practical courses on n8n, webhooks, REST APIs and AI agents. Short, hands-on and made by a small team that automates its own business.</p>
+    <!-- Slide 1: Minimal Hero with Typing Headline & Cursor-Centered Sparkle Halo -->
+    <section id="top" class="slide-hero" data-slide-id="top">
+      <canvas class="sparkle-canvas" data-theme="light" aria-hidden="true"></canvas>
+      <div class="hero-inner">
+        <div class="hero-lockup">
+          <svg class="brand-mark" viewBox="0 0 28 24" fill="none" aria-hidden="true">
+            <defs><linearGradient id="lc-grad-hero" x1="0" y1="0" x2="28" y2="24" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#4285f4"/><stop offset="28%" stop-color="#ea4335"/>
+              <stop offset="54%" stop-color="#fbbc05"/><stop offset="78%" stop-color="#34a853"/>
+              <stop offset="91%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#f97316"/>
+            </linearGradient></defs>
+            <path d="M8.5 6.5C5.2 6.5 2.5 9.1 2.5 12.2C2.5 15.3 5.2 17.8 8.5 17.8C12.4 17.8 15.6 6.5 19.5 6.5C22.8 6.5 25.5 9.1 25.5 12.2C25.5 15.3 22.8 17.8 19.5 17.8C16.9 17.8 14.8 14.6 13.6 12" stroke="url(#lc-grad-hero)" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M12.5 9.2L14 12.2L10.8 12.4" stroke="url(#lc-grad-hero)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>LoopCasts &middot; Ghent</span>
+        </div>
+        <h1 class="hero-title" data-typewriter>Video courses for people who automate their work</h1>
+        <p class="hero-sub">Practical training on n8n, webhooks, APIs and AI agents. Two new videos every week.</p>
+        <div class="hero-ctas">
+          <a class="btn" href="#pricing">See the plans</a>
+          <a class="btn btn-quiet" href="#courses">Explore courses</a>
+        </div>
+      </div>
+      <a class="scroll-cue" href="#courses">Scroll to explore &darr;</a>
+    </section>
+
+    <!-- Slide 2: Filterable Course Catalogue (each Order button pre-fills that exact course) -->
+    <section id="courses" class="slide" data-slide-id="courses">
+      <div class="wrap reveal">
+        <div class="section-head">
+          <div class="kicker"><span class="dot-g"></span> Course catalogue</div>
+          <h2>Start with a single course</h2>
+          <p>Short, focused series you can finish in an evening and apply at work the next morning.</p>
+        </div>
+
+        <div class="catalogue-bar">
+          <div class="pill-group" role="group" aria-label="Filter courses by level">
+            <button class="pill-filter is-active" type="button" data-level="all">All levels</button>
+            <button class="pill-filter" type="button" data-level="beginner">Beginner</button>
+            <button class="pill-filter" type="button" data-level="intermediate">Intermediate</button>
+          </div>
           <div class="actions">
-            <a class="btn" href="#pricing">See the plans</a>
-            <a class="nav-link" href="#courses">Browse courses &rarr;</a>
+            <input class="search-pill" id="course-search" type="search" placeholder="Search courses..." aria-label="Search courses">
+            <span class="badge badge-neutral" id="course-count">6 courses</span>
           </div>
         </div>
 
-        <svg class="loop" viewBox="0 0 360 300" role="img" aria-labelledby="loop-title">
-          <title id="loop-title">The shape of every automation: trigger, get data, decide, do, then it repeats</title>
-          <defs>
-            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-              <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
-            </marker>
-          </defs>
-          <g class="loop-lines" fill="none" stroke="currentColor" stroke-width="2.5" marker-end="url(#arrow)">
-            <path d="M 232 50 H 260 Q 300 50 300 90 V 126"/>
-            <path d="M 300 174 V 210 Q 300 250 260 250 H 236"/>
-            <path d="M 128 250 H 100 Q 60 250 60 210 V 174"/>
-            <path d="M 60 126 V 90 Q 60 50 100 50 H 126"/>
-          </g>
-          <g class="loop-nodes" font-size="15" font-weight="600" text-anchor="middle">
-            <rect x="128" y="30" width="104" height="40" rx="10"/><text x="180" y="55">Trigger</text>
-            <rect x="248" y="130" width="104" height="40" rx="10"/><text x="300" y="155">Get data</text>
-            <rect x="128" y="230" width="104" height="40" rx="10"/><text x="180" y="255">Decide</text>
-            <rect x="8" y="130" width="104" height="40" rx="10"/><text x="60" y="155">Do</text>
-          </g>
-          <g class="loop-note" font-size="13" text-anchor="middle">
-            <text x="180" y="144">Without a person</text>
-            <text x="180" y="164">doing each step</text>
-          </g>
-        </svg>
+        <ul class="course-list" data-scroll-scale="card">
+          <li class="course-row" data-level="beginner">
+            <span class="c-title">n8n basics</span>
+            <span><span class="badge badge-ok">Beginner</span></span>
+            <span class="num">12 videos</span>
+            <span class="num">1 h 20 min</span>
+            <span><a class="btn btn-quiet btn-sm" href="order.php?plan=single&amp;course=n8n+basics">Order &rarr;</a></span>
+          </li>
+          <li class="course-row" data-level="beginner">
+            <span class="c-title">Webhooks from zero</span>
+            <span><span class="badge badge-ok">Beginner</span></span>
+            <span class="num">9 videos</span>
+            <span class="num">55 min</span>
+            <span><a class="btn btn-quiet btn-sm" href="order.php?plan=single&amp;course=Webhooks+from+zero">Order &rarr;</a></span>
+          </li>
+          <li class="course-row" data-level="beginner">
+            <span class="c-title">REST APIs for data people</span>
+            <span><span class="badge badge-ok">Beginner</span></span>
+            <span class="num">14 videos</span>
+            <span class="num">1 h 45 min</span>
+            <span><a class="btn btn-quiet btn-sm" href="order.php?plan=single&amp;course=REST+APIs+for+data+people">Order &rarr;</a></span>
+          </li>
+          <li class="course-row" data-level="intermediate">
+            <span class="c-title">Shell scripting that saves your week</span>
+            <span><span class="badge badge-info">Intermediate</span></span>
+            <span class="num">11 videos</span>
+            <span class="num">1 h 10 min</span>
+            <span><a class="btn btn-quiet btn-sm" href="order.php?plan=single&amp;course=Shell+scripting+that+saves+your+week">Order &rarr;</a></span>
+          </li>
+          <li class="course-row" data-level="intermediate">
+            <span class="c-title">Cron and schedulers</span>
+            <span><span class="badge badge-info">Intermediate</span></span>
+            <span class="num">7 videos</span>
+            <span class="num">48 min</span>
+            <span><a class="btn btn-quiet btn-sm" href="order.php?plan=single&amp;course=Cron+and+schedulers">Order &rarr;</a></span>
+          </li>
+          <li class="course-row" data-level="intermediate">
+            <span class="c-title">GitHub Actions in practice</span>
+            <span><span class="badge badge-info">Intermediate</span></span>
+            <span class="num">10 videos</span>
+            <span class="num">1 h 5 min</span>
+            <span><a class="btn btn-quiet btn-sm" href="order.php?plan=single&amp;course=GitHub+Actions+in+practice">Order &rarr;</a></span>
+          </li>
+        </ul>
       </div>
     </section>
 
-    <section id="courses" class="wrap section">
-      <div class="section-head">
-        <h2>Start with a single course</h2>
-        <p>A few highlights from the catalogue. Each series is short and finishable in an evening.</p>
+    <!-- Slide 3: Interactive Automation Showcase -->
+    <section id="how-it-works" class="slide slide-alt" data-slide-id="how">
+      <div class="wrap reveal">
+        <div class="section-head">
+          <div class="kicker"><span class="dot-p"></span> Built on what we teach</div>
+          <h2>How LoopCasts runs itself</h2>
+          <p>Every automation follows four clear steps—no silent failures, no spreadsheet guesswork.</p>
+        </div>
+
+        <div class="stepper" data-active-step="trigger">
+          <div class="dark-stage" data-scroll-scale="stage">
+            <div class="step-tabs" role="tablist" aria-label="Automation steps">
+              <button class="step-tab is-active" type="button" role="tab" aria-selected="true" data-step="trigger">
+                <span class="step-tab-top"><span class="step-dot" aria-hidden="true"></span><span class="step-num">Step 01</span></span>
+                <span class="step-name">Trigger</span>
+              </button>
+              <button class="step-tab" type="button" role="tab" aria-selected="false" data-step="get">
+                <span class="step-tab-top"><span class="step-dot" aria-hidden="true"></span><span class="step-num">Step 02</span></span>
+                <span class="step-name">Get data</span>
+              </button>
+              <button class="step-tab" type="button" role="tab" aria-selected="false" data-step="decide">
+                <span class="step-tab-top"><span class="step-dot" aria-hidden="true"></span><span class="step-num">Step 03</span></span>
+                <span class="step-name">Decide</span>
+              </button>
+              <button class="step-tab" type="button" role="tab" aria-selected="false" data-step="do">
+                <span class="step-tab-top"><span class="step-dot" aria-hidden="true"></span><span class="step-num">Step 04</span></span>
+                <span class="step-name">Do</span>
+              </button>
+            </div>
+            <div class="step-progress" aria-hidden="true"><span class="step-progress-fill"></span></div>
+
+            <div class="step-panel" data-step-panel="trigger">
+              <div class="step-panel-head">
+                <div class="step-panel-id">
+                  <div class="step-anim step-anim-trigger" aria-hidden="true"><span></span><span></span></div>
+                  <h3>1. Event-based webhook trigger</h3>
+                </div>
+                <button class="btn btn-dark-ghost btn-sm step-next" type="button" data-step-next="get">Next: Get data &rarr;</button>
+              </div>
+              <p class="sub">When a customer completes checkout, the payment provider sends an ID-only webhook to n8n—replacing manual order emails and weekly Friday bank matching.</p>
+              <div class="stage-terminal"><span class="term-dot" aria-hidden="true"></span><span>POST /webhook/payment &rarr; id=tr_test_84a1c2e9f0 &middot; 200 OK</span></div>
+            </div>
+            <div class="step-panel" data-step-panel="get" hidden>
+              <div class="step-panel-head">
+                <div class="step-panel-id">
+                  <div class="step-anim step-anim-get" aria-hidden="true"><span></span><span></span><span></span></div>
+                  <h3>2. Fetch-to-confirm verification</h3>
+                </div>
+                <button class="btn btn-dark-ghost btn-sm step-next" type="button" data-step-next="decide">Next: Decide &rarr;</button>
+              </div>
+              <p class="sub">n8n never trusts a raw browser redirect or unsigned webhook payload. It queries the provider API directly with Bearer authentication to confirm real payment status and amount.</p>
+              <div class="stage-terminal"><span class="term-dot" aria-hidden="true"></span><span>GET /pay/api/payments/tr_test_84a1c2e9f0 &rarr; status: &quot;paid&quot; (&euro;180.29)</span></div>
+            </div>
+            <div class="step-panel" data-step-panel="decide" hidden>
+              <div class="step-panel-head">
+                <div class="step-panel-id">
+                  <div class="step-anim step-anim-decide" aria-hidden="true"><span></span><span></span></div>
+                  <h3>3. Deterministic EU VAT &amp; invoice numbering</h3>
+                </div>
+                <button class="btn btn-dark-ghost btn-sm step-next" type="button" data-step-next="do">Next: Do &rarr;</button>
+              </div>
+              <p class="sub">Code checks whether the buyer is a foreign EU business with a VAT number (0% reverse charge) or Belgian 21% VAT, while a MariaDB transaction hands out a gap-free invoice number and Belgian OGM reference.</p>
+              <div class="stage-terminal"><span class="term-dot" aria-hidden="true"></span><span>vat_rule: &quot;reverse_charge&quot; (0%) &middot; inv: 2026-0142 &middot; OGM +++202/6000/014289+++</span></div>
+            </div>
+            <div class="step-panel" data-step-panel="do" hidden>
+              <div class="step-panel-head">
+                <div class="step-panel-id">
+                  <div class="step-anim step-anim-do" aria-hidden="true"><span></span><span></span></div>
+                  <h3>4. Atomic delivery &amp; human-in-the-loop</h3>
+                </div>
+                <button class="btn btn-dark-ghost btn-sm step-next" type="button" data-step-next="trigger">Replay from Step 1 &rarr;</button>
+              </div>
+              <p class="sub">An execution lock ensures exactly one invoice email and one bcrypt-backed password setup link go out. Any mismatch or edge case alerts staff immediately—and support replies always wait for human approval.</p>
+              <div class="stage-terminal"><span class="term-dot" aria-hidden="true"></span><span>LOCK claim_email_delivery &rarr; SMTP invoice + bcrypt token dispatched (1x)</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stat-strip stagger-grid">
+          <div class="stat-card">
+            <div class="stat-val" data-count-to="1400" data-count-suffix="+">1,400+</div>
+            <p class="stat-lbl">Active learners served</p>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" data-count-to="60" data-count-suffix=" courses">60 courses</div>
+            <p class="stat-lbl">2 new videos added weekly</p>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" data-count-to="0" data-count-suffix=" duplicates">0 duplicates</div>
+            <p class="stat-lbl">Gap-free transactional invoices</p>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" data-count-to="10" data-count-prefix="< " data-count-suffix=" sec">&lt; 10 sec</div>
+            <p class="stat-lbl">From payment to member access</p>
+          </div>
+        </div>
       </div>
-      <ul class="course-list">
-        <li><span class="c-title">n8n basics</span><span><span class="badge badge-ok">Beginner</span></span><span class="num">12 videos</span><span class="num">1 h 20 min</span></li>
-        <li><span class="c-title">Webhooks from zero</span><span><span class="badge badge-ok">Beginner</span></span><span class="num">9 videos</span><span class="num">55 min</span></li>
-        <li><span class="c-title">REST APIs for data people</span><span><span class="badge badge-ok">Beginner</span></span><span class="num">14 videos</span><span class="num">1 h 45 min</span></li>
-        <li><span class="c-title">Shell scripting that saves your week</span><span><span class="badge badge-neutral">Intermediate</span></span><span class="num">11 videos</span><span class="num">1 h 10 min</span></li>
-        <li><span class="c-title">Cron and schedulers</span><span><span class="badge badge-neutral">Intermediate</span></span><span class="num">7 videos</span><span class="num">48 min</span></li>
-        <li><span class="c-title">GitHub Actions in practice</span><span><span class="badge badge-neutral">Intermediate</span></span><span class="num">10 videos</span><span class="num">1 h 5 min</span></li>
-      </ul>
     </section>
 
-    <section id="pricing" class="wrap section">
-      <div class="section-head">
-        <h2>Pick a plan</h2>
-        <p>All prices exclude VAT. Businesses in another EU country with a valid VAT number pay no Belgian VAT.</p>
-      </div>
-      <div class="plans">
-        <article class="plan">
-          <h3>Monthly</h3>
-          <p class="price">&euro;15 <span>per month</span></p>
-          <p>Access to everything. Billed every month.</p>
-          <a class="btn btn-quiet" href="order.php?plan=monthly">Choose monthly</a>
-        </article>
-        <article class="plan plan-main">
-          <span class="plan-badge">Most popular</span>
-          <h3>Yearly</h3>
-          <p class="price">&euro;149 <span>per year</span></p>
-          <p>Access to everything. Saves &euro;31 compared with paying monthly.</p>
-          <a class="btn" href="order.php?plan=yearly">Choose yearly</a>
-        </article>
-        <article class="plan">
-          <h3>Team licence</h3>
-          <p class="price">&euro;599 <span>per year</span></p>
-          <p>Five seats for your team.</p>
-          <a class="btn btn-quiet" href="order.php?plan=team">Choose team</a>
-        </article>
-        <article class="plan">
-          <h3>Single course</h3>
-          <p class="price">&euro;39</p>
-          <p>Lifetime access to one course.</p>
-          <a class="btn btn-quiet" href="order.php?plan=single">Choose a course</a>
-        </article>
+    <!-- Slide 4: Pricing Plans -->
+    <section id="pricing" class="slide" data-slide-id="pricing">
+      <div class="wrap reveal">
+        <div class="section-head">
+          <div class="kicker"><span class="dot-y"></span> Simple pricing</div>
+          <h2>Pick a plan</h2>
+          <p>All prices exclude VAT. EU businesses outside Belgium with a valid VAT number pay 0% (reverse charge).</p>
+        </div>
+        <div class="plans stagger-grid">
+          <article class="plan">
+            <h3>Monthly</h3>
+            <p class="price">&euro;15 <span>per month</span></p>
+            <p>Access to everything. Billed every month.</p>
+            <a class="btn btn-quiet" href="order.php?plan=monthly">Choose monthly</a>
+          </article>
+          <article class="plan plan-main">
+            <span class="plan-badge">Most popular</span>
+            <h3>Yearly</h3>
+            <p class="price">&euro;149 <span>per year</span></p>
+            <p>Access to everything. Saves &euro;31 compared with paying monthly.</p>
+            <a class="btn" href="order.php?plan=yearly">Choose yearly</a>
+          </article>
+          <article class="plan">
+            <h3>Team licence</h3>
+            <p class="price">&euro;599 <span>per year</span></p>
+            <p>Five seats for your team.</p>
+            <a class="btn btn-quiet" href="order.php?plan=team">Choose team</a>
+          </article>
+          <article class="plan">
+            <h3>Single course</h3>
+            <p class="price">&euro;39</p>
+            <p>Lifetime access to one course.</p>
+            <a class="btn btn-quiet" href="order.php?plan=single">Choose a course</a>
+          </article>
+        </div>
       </div>
     </section>
+
+    <!-- Slide 5: The Ghent Team & FAQ -->
+    <section id="about" class="slide slide-alt" data-slide-id="about">
+      <div class="wrap reveal">
+        <div class="section-head">
+          <div class="kicker"><span class="dot-b"></span> About LoopCasts</div>
+          <h2>Built by five people in Ghent</h2>
+          <p>Small independent team founded in 2019—teaching real-world automation from experience.</p>
+        </div>
+
+        <div class="team-grid stagger-grid">
+          <article class="team-card">
+            <div class="avatar av-b">MD</div>
+            <h3>Marieke De Smet</h3>
+            <p class="sub">Founder, instructor &amp; invoicing</p>
+          </article>
+          <article class="team-card">
+            <div class="avatar av-g">LJ</div>
+            <h3>Lotte Janssens</h3>
+            <p class="sub">Orders, renewals &amp; support</p>
+          </article>
+          <article class="team-card">
+            <div class="avatar av-p">TV</div>
+            <h3>Tom Verhaeghe</h3>
+            <p class="sub">Website &amp; infrastructure</p>
+          </article>
+          <article class="team-card">
+            <div class="avatar av-o">PC</div>
+            <h3>Pieter Claes</h3>
+            <p class="sub">Video editing &amp; course catalogue</p>
+          </article>
+          <article class="team-card">
+            <div class="avatar av-k">YE</div>
+            <h3>Yasmine El Amrani</h3>
+            <p class="sub">Newsletter &amp; marketing</p>
+          </article>
+        </div>
+
+        <div class="section-head">
+          <h2>Frequently asked questions</h2>
+        </div>
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary>How does EU VAT reverse charge work at checkout?</summary>
+            <p>If you order on behalf of a company outside Belgium and enter a valid EU VAT number, our order form and n8n workflow automatically apply 0% VAT (reverse charge). Belgian customers and private individuals pay 21% Belgian VAT.</p>
+          </details>
+          <details class="faq-item">
+            <summary>When do I get access and my invoice?</summary>
+            <p>Within seconds after payment confirmation, our workflow creates a gap-free invoice (with a Belgian OGM/VCS reference) and sends a one-time link to choose your password.</p>
+          </details>
+          <details class="faq-item">
+            <summary>How do I download my data or cancel my subscription?</summary>
+            <p>Log in to your account and open <strong>Profile &amp; privacy</strong>. You can download a readable HTML summary (or JSON) anytime, or send a cancellation/deletion request directly to our team.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 6: Dark Antigravity CTA Banner + Footer -->
+    <div id="cta" class="slide-dark-wrap" data-slide-id="cta">
+      <section class="slide-dark" data-scroll-scale="dark">
+        <canvas class="sparkle-canvas" data-theme="dark" aria-hidden="true"></canvas>
+        <div class="hero-inner reveal">
+          <h2 data-typewriter="scroll">Ready to automate the repetitive work?</h2>
+          <p class="hero-sub">Start with a yearly pass or reach out to our Ghent support team if you have questions about team seats or invoices.</p>
+          <div class="hero-ctas">
+            <a class="btn btn-white" href="order.php?plan=yearly">Start with Yearly</a>
+            <a class="btn btn-dark-ghost" href="/contact.php">Contact support</a>
+          </div>
+        </div>
+      </section>
+
+      <footer class="foot foot-editorial">
+        <div class="wrap foot-inner">
+          <div>
+            <p><strong>LoopCasts BV</strong></p>
+            <p>Fietsstraat 12 bus 2, 9000 Gent &middot; VAT BE 0712.345.678</p>
+            <p class="fine">&copy; 2026 LoopCasts BV</p>
+          </div>
+          <div class="actions">
+            <a href="#courses">Courses</a>
+            <a href="#how-it-works">How it works</a>
+            <a href="#pricing">Pricing</a>
+            <a href="/contact.php">Support</a>
+            <a href="/members/">Account</a>
+          </div>
+        </div>
+        <div class="foot-wordmark" aria-hidden="true" data-loop-wordmark>LoopCasts</div>
+      </footer>
+    </div>
   </main>
 
-  <footer class="foot">
-    <div class="wrap">
-      <p><strong>LoopCasts BV</strong></p>
-      <p>Fietsstraat 12 bus 2, 9000 Gent &middot; VAT BE 0712.345.678</p>
-      <p class="fine">&copy; 2026 LoopCasts BV</p>
-    </div>
-  </footer>
   <script src="/nav.js"></script>
+  <script src="/motion.js" defer></script>
 </body>
 </html>

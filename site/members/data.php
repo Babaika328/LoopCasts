@@ -52,9 +52,9 @@ $fmtDay = static fn (?string $d): string => $d ? date('d/m/Y', strtotime($d)) : 
   <title>LoopCasts personal data export: <?= e($profile['name']) ?></title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; color: #1c1917; background: #faf8f4; margin: 0; padding: 2rem 1rem; line-height: 1.55; }
-    .doc { max-width: 820px; margin: 0 auto; background: #ffffff; border: 1px solid #e4ddd3; border-top: 4px solid #1f7a5c; border-radius: 12px; padding: 2rem; }
-    h1 { margin: 0 0 .25rem; font-size: 1.6rem; color: #13382b; }
-    h2 { margin: 1.75rem 0 .75rem; font-size: 1.15rem; color: #13382b; border-bottom: 1px solid #e4ddd3; padding-bottom: .35rem; }
+    .doc { max-width: 820px; margin: 0 auto; background: #ffffff; border: 1px solid #e8eaed; border-top: 4px solid #111111; border-radius: 14px; padding: 2rem; }
+    h1 { margin: 0 0 .25rem; font-size: 1.6rem; color: #111111; }
+    h2 { margin: 1.75rem 0 .75rem; font-size: 1.15rem; color: #111111; border-bottom: 1px solid #e8eaed; padding-bottom: .35rem; }
     .meta { color: #57534e; font-size: .92rem; margin: 0 0 1.25rem; }
     dl { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1.5rem; margin: 0; }
     dt { color: #57534e; }

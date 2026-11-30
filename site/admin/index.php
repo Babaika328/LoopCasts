@@ -39,15 +39,15 @@ admin_page_start('Dashboard', $actor, 'dashboard');
 <h1 class="h1-small">Dashboard</h1>
 <p class="sub">Subscriptions, orders, revenue, the support queue and anything that needs attention.</p>
 
-<section class="kpi-grid" aria-label="Key business metrics">
+<section class="kpi-grid stagger-grid" aria-label="Key business metrics">
   <article class="kpi-card">
     <div class="kpi-label">Active members</div>
-    <div class="kpi-value"><?= $activeMembers ?></div>
+    <div class="kpi-value" data-count-to="<?= $activeMembers ?>"><?= $activeMembers ?></div>
     <p class="kpi-sub"><?= $totalMembers ?> total &middot; <?= $expiredMembers ?> expired</p>
   </article>
   <article class="kpi-card">
     <div class="kpi-label">Orders this month</div>
-    <div class="kpi-value"><?= $ordersMonth ?></div>
+    <div class="kpi-value" data-count-to="<?= $ordersMonth ?>"><?= $ordersMonth ?></div>
     <p class="kpi-sub"><?= $ordersTotal ?> orders all time</p>
   </article>
   <article class="kpi-card">
@@ -57,12 +57,12 @@ admin_page_start('Dashboard', $actor, 'dashboard');
   </article>
   <article class="kpi-card kpi-card-warn">
     <div class="kpi-label">Open tickets</div>
-    <div class="kpi-value"><?= $openTickets ?></div>
+    <div class="kpi-value" data-count-to="<?= $openTickets ?>"><?= $openTickets ?></div>
     <p class="kpi-sub"><?= $needsHumanTickets ?> waiting for human review</p>
   </article>
   <article class="kpi-card kpi-card-danger">
     <div class="kpi-label">Attention needed</div>
-    <div class="kpi-value"><?= $attentionOrders + $failedPayments ?></div>
+    <div class="kpi-value" data-count-to="<?= $attentionOrders + $failedPayments ?>"><?= $attentionOrders + $failedPayments ?></div>
     <p class="kpi-sub"><?= $attentionOrders ?> pending/failed orders &middot; <?= $failedPayments ?> failed payments (30d)</p>
   </article>
 </section>

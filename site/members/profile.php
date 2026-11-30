@@ -89,8 +89,8 @@ account_header($member, 'profile');
   <h2>Download your data</h2>
   <p class="sub">Everything we hold about you: profile, orders and requests. The summary opens in any browser and can be printed; JSON is for importing into another service.</p>
   <div class="actions">
-    <a class="btn btn-quiet" href="/members/data.php">Download summary</a>
-    <a class="link-sm" href="/members/data.php?format=json">or download as JSON</a>
+    <a class="btn btn-sm" href="/members/data.php">Download summary (.html)</a>
+    <a class="btn btn-quiet btn-sm" href="/members/data.php?format=json">Download JSON (.json)</a>
   </div>
 </section>
 
@@ -100,11 +100,12 @@ account_header($member, 'profile');
     <p>You have no subscription.</p>
   <?php else: ?>
     <p class="sub">Send us a request. A person looks at it and answers by email.</p>
-    <form class="form" method="post" action="/members/profile.php">
+    <form class="form" method="post" action="/members/profile.php" data-confirm="Send a subscription cancellation request to our team?">
       <?= csrf_field() ?>
       <input type="hidden" name="action" value="cancel">
       <div class="field"><label for="reason">Why do you want to cancel? (optional)</label>
-        <textarea id="reason" name="reason" rows="3" maxlength="500"></textarea></div>
+        <textarea id="reason" name="reason" rows="3" maxlength="500" data-char-count="500"></textarea>
+        <p class="hint char-counter" id="reason-count">0 / 500 characters</p></div>
       <div><button class="btn btn-warn" type="submit">Request cancellation</button></div>
     </form>
   <?php endif; ?>
@@ -113,11 +114,15 @@ account_header($member, 'profile');
 <section class="card card-danger">
   <h2>Delete your account</h2>
   <p class="sub">We remove your login and your profile. Invoices stay, because the law makes us keep them for seven years. A person handles the request and answers by email.</p>
-  <form class="form" method="post" action="/members/profile.php">
+  <form class="form" method="post" action="/members/profile.php" data-confirm="Request permanent deletion of your account? Invoices stay archived for 7 years by law." data-confirm-danger="1">
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="delete">
     <div class="field"><label for="password">Your password, to confirm it is you</label>
-      <input id="password" name="password" type="password" autocomplete="current-password"></div>
+      <div class="pw-wrap">
+        <input id="password" name="password" type="password" autocomplete="current-password">
+        <button class="pw-toggle" type="button" data-toggle-password="password" aria-pressed="false">Show</button>
+      </div>
+    </div>
     <div><button class="btn btn-danger" type="submit">Request deletion</button></div>
   </form>
 </section>

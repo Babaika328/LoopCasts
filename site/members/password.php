@@ -60,12 +60,29 @@ account_header($member, 'password');
     <form class="form" method="post" action="/members/password.php">
       <?= csrf_field() ?>
       <div class="field"><label for="current">Current password</label>
-        <input id="current" name="current" type="password" autocomplete="current-password"></div>
+        <div class="pw-wrap">
+          <input id="current" name="current" type="password" autocomplete="current-password">
+          <button class="pw-toggle" type="button" data-toggle-password="current" aria-pressed="false">Show</button>
+        </div>
+      </div>
       <div class="field"><label for="password">New password</label>
-        <input id="password" name="password" type="password" autocomplete="new-password">
+        <div class="pw-wrap">
+          <input id="password" name="password" type="password" autocomplete="new-password">
+          <button class="pw-toggle" type="button" data-toggle-password="password" aria-pressed="false">Show</button>
+        </div>
+        <ul class="pw-rules" data-pw-strength="password" aria-live="polite">
+          <li data-rule="len">8+ chars</li>
+          <li data-rule="case">Upper &amp; lower</li>
+          <li data-rule="num">Digit</li>
+          <li data-rule="sym">Symbol</li>
+        </ul>
         <p class="hint">At least 8 characters, with an uppercase letter, a lowercase letter, a digit and a special character.</p></div>
       <div class="field"><label for="password_again">Repeat the new password</label>
-        <input id="password_again" name="password_again" type="password" autocomplete="new-password"></div>
+        <div class="pw-wrap">
+          <input id="password_again" name="password_again" type="password" autocomplete="new-password">
+          <button class="pw-toggle" type="button" data-toggle-password="password_again" aria-pressed="false">Show</button>
+        </div>
+      </div>
       <div><button class="btn" type="submit">Change password</button></div>
     </form>
   <?php endif; ?>

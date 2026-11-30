@@ -1,94 +1,68 @@
 # LoopCasts automation project
 
 Automation Tools course project — LoopCasts BV, a small Ghent company selling video
-trainings about automation. Order-to-cash automation built on n8n, plus a rebuilt website,
-members area, GDPR self-service profile, and role-based Admin Panel.
+trainings about automation. Order-to-cash automation built on n8n, plus a minimalist interactive
+website, members area, GDPR export, public support contact form, and role-based Admin Panel.
 
 ## Status
 
-Active build — core order-to-cash and admin workflows implemented:
-- Marketing homepage (`site/index.html`) + order form (`site/order.php`) with EU VAT reverse-charge rules.
-- Mollie-compatible payment simulator (`site/pay/`) with fetch-to-confirm API and double-webhook testing.
-- n8n workflows (`n8n/workflows/`): `Payment paid to order` (order recording, gap-free invoice numbering, welcome/invoice emails) and `Error alert`.
-- Members area (`site/members/`): bcrypt auth, one-time set/reset password links, printable invoices, human-readable GDPR export (`.html` + optional `.json`), cancel/delete ticket requests.
-- Role-based Admin Panel (`site/admin/`): `staff` and `admin` roles, 5-KPI dashboard, searchable/paginated Orders, Members, Invoices, manual Extend/Revoke access with mandatory reason, Monthly Revenue + CSV export, Support Tickets queue + approval/send, and Audit Log viewer.
-- Automated test suite (`tests/`) + MOO language health-check easter egg (`easter-egg/`).
+Active build — core order-to-cash, member portal, admin panel, and CI automation implemented:
+- **Minimalist Interactive Website (`site/index.html`):** Google Antigravity-inspired white/black presentation layout with typing hero, mouse-reactive Google-spectrum sparkles, filterable course catalogue, interactive 4-step workflow showcase, Ghent team & FAQ accordion.
+- **Order & VAT Engine (`site/order.php`, `site/order.js`):** Live Belgian 21% vs EU reverse-charge 0% VAT preview, server-side validation, rate limiting.
+- **Payment Simulator (`site/pay/`):** Mollie-compatible hosted checkout with fetch-to-confirm API and double-webhook idempotency testing.
+- **n8n Workflows (`n8n/workflows/`):** `Payment paid to order` (order recording, gap-free invoice numbering, Belgian OGM reference, branded HTML+text emails) and `Error alert`.
+- **Members Area & Support (`site/members/`, `site/contact.php`):** bcrypt auth (`__Host-loopcasts` HTTPS / `loopcasts_http` local HTTP cookies), one-time password links, printable invoices with Belgian OGM/VCS reference, readable `.html` (or `.json`) GDPR export, and public `/contact.php` support tickets.
+- **Role-Based Admin Panel (`site/admin/`):** `staff` and `admin` roles, 5-KPI dashboard, searchable Orders/Members/Invoices, Extend/Revoke access with mandatory reason, Monthly Revenue + CSV export, Support Tickets queue + human approval/reply, and Audit Log.
+- **CI & Version Watchdog (`.github/workflows/ci.yml`, `scripts/check-versions.py`):** Automated PHP/JS/JSON checks, secret-leak guard, MOO self-test, and weekly PHP/MariaDB/n8n EOL watchdog.
+- **MOO Belgian OGM Mod-97 (`easter-egg/`):** Computes and verifies Belgian structured payment references (`+++XXX/XXXX/XXXCC+++`) in the esoteric COW/MOO language.
 
-See `pre-build-plan.md` for the evidence, priorities, scope decisions, and next-phase AI (Hermes + MCP) architecture.
+See `pre-build-plan.md` for the evidence, scope decisions, and next-phase AI (Hermes + MCP) architecture.
 
-## What's in this repo
+## Quick start (any machine)
 
-- `.ddev/config.yaml` (+ phpMyAdmin add-on) — reproducible DDEV environment (generated files and certs are excluded by `.ddev/.gitignore`).
-- `site/` — web application (static homepage, PHP order/checkout/members/admin).
-- `cli/` — CLI-only administration tools (`cli/create-admin.php`).
-- `db/schema.sql` — MariaDB schema + `create_invoice()` stored procedure.
-- `n8n/` — Docker Compose setup, workflow JSON exports, code helpers, and prompts.
-- `tests/` — pytest integration and security test suite.
-- `easter-egg/` — MOO (COW) esoteric language health-check ping (`health.moo` + `run-moo.py`).
-- `docs/` — architecture decisions (`docs/decisions.md`) and new-machine setup (`docs/new_machine.md`).
-- `handbook-pdf/` — the company's internal handbook (7 chapters), read-only reference.
-- `samples/` — small decoded examples of the messy spreadsheet data (colour-coding key etc).
-- `pre-build-plan.md` — the actual plan: priorities, evidence, scope, open questions.
-
-## What's deliberately NOT in this repo
-
-Bulk raw data (all order/support emails, all invoice PDFs, the full newsletter list,
-the Vimeo export, the bank export) and anything secret (passwords file, DB credentials,
-the SQL dump, `.env` files, generated `.ddev` certs/compose files) are excluded via `.gitignore` and `.ddev/.gitignore`.
-
-## Quick start
-
-Needs Docker Desktop running, plus WSL2/Ubuntu with DDEV on Windows (or Docker + DDEV on Linux/macOS). From the project folder:
+Clone and run the one-command bootstrap inside Ubuntu/WSL2, Linux, or macOS:
 
 ```bash
-bash start.sh        # starts the site, database and n8n, then checks that all of it answers
-bash check.sh        # OK / FAIL for every part, exit code 1 if something is down
-bash test.sh         # automatic tests: form, payment, webhook, order table, admin (--fast skips the n8n ones)
-bash stop.sh         # stops everything, data is kept
-bash backup.sh       # dumps the database and proves the dump can be restored
-bash reset-demo.sh   # clears the test data before a demo (asks first)
+bash setup.sh
 ```
 
-### Setting up on a new machine
-
-Only minimal `.ddev/` configuration files (`.ddev/config.yaml` and the phpMyAdmin add-on metadata/compose files) are committed in git; `.ddev/.gitignore` keeps local certs, Traefik routes, and generated Docker Compose files untracked. On a fresh clone, follow [`docs/new_machine.md`](docs/new_machine.md):
+Or use the individual scripts:
 
 ```bash
-echo "N8N_ENCRYPTION_KEY=$(openssl rand -hex 32)" > n8n/.env
-bash start.sh
-ddev mysql < db/schema.sql
-ddev exec php cli/create-admin.php --seed-dev
+bash start.sh        # starts DDEV + n8n and checks all services
+bash check.sh        # checks Docker, site, DB, 7 tables, invoice math, and n8n
+bash test.sh         # full test suite (--fast skips the n8n tests)
+bash stop.sh         # stops everything, keeping data
+bash backup.sh       # dumps DB and proves restore works
+bash reset-demo.sh   # clears test rows before a demo (asks first)
 ```
 
-- Site: https://loopcasts.ddev.site
-- Admin Panel: https://loopcasts.ddev.site/admin/
-- n8n: http://localhost:5678
-- Database schema: `db/schema.sql`, load with `ddev mysql < db/schema.sql`
-- `.env` files hold secrets locally and are never committed. Copy `.env.example` (root) and `n8n/env.example` to `.env` / `n8n/.env` and fill in your own values.
+- **Site:** https://loopcasts.ddev.site
+- **Support form:** https://loopcasts.ddev.site/contact.php
+- **Admin Panel:** https://loopcasts.ddev.site/admin/ (local dev login: **`1`** / **`1`** after `setup.sh` or `ddev exec php cli/create-admin.php --seed-dev`)
+- **n8n:** http://localhost:5678
+- **Full multi-machine transition guide:** [`docs/new_machine.md`](docs/new_machine.md)
 
-### Admin Panel & Dev Admin Login (`1` / `1`)
+## MOO Belgian Structured Reference (`OGM / VCS`)
 
-For fast local development and testing, seed the dev admin user via CLI:
+To solve LoopCasts' unreferenced bank-transfer problem (`66%` of KBC payments had no usable reference), `easter-egg/ogm-mod97.moo` implements Belgian **Mod-97** check-digit calculation (`00 -> 97`) in COW/MOO opcodes:
 
 ```bash
-ddev exec php cli/create-admin.php --seed-dev
+python3 easter-egg/run-moo.py --ogm 2026-0042             # prints +++202/6000/04236+++
+python3 easter-egg/run-moo.py --verify +++202/6000/04236+++ # prints VALID
+python3 easter-egg/run-moo.py --self-test                 # runs 10-case verification
 ```
 
-This creates/updates a local-only admin account with **Login: `1`** and **Password: `1`** (`role = admin`). It refuses to run if `APP_ENV=production`. For real staff/admin accounts, use:
+## Automatic Version & EOL Control
 
 ```bash
-ddev exec php cli/create-admin.php admin@example.com "Marieke De Smet" admin "Strong-Pass-2026!"
+python3 scripts/check-versions.py            # online check against endoflife.date + GitHub n8n
+python3 scripts/check-versions.py --offline  # offline config check
 ```
 
-### MOO Language Integrity Gate
+## Preparing for Next Phase (Hermes Agent + MCP + AI Support Triage)
 
-Outside the critical checkout/billing runtime path, `bash check.sh` (and `bash test.sh`) feeds the real count of failed stack + MariaDB invoice-math checks into an esoteric **MOO (COW)** program ([`easter-egg/health.moo`](easter-egg/health.moo)) via `oom` to output the final `OK` / `FAIL` gate:
-
-```bash
-echo 0 | python3 easter-egg/run-moo.py --check easter-egg/health.moo
-```
-
-## Where to start
-
-Read `pre-build-plan.md` first — it has the reasoning behind every decision here,
-and `docs/new_machine.md` for step-by-step installation on a fresh machine.
+Before starting the AI integration phase:
+1. Decide LLM provider tier: **Groq API key** (free tier for demo/invented emails, e.g. `llama-3.3-70b-versatile`) and/or local **Ollama** (for zero external PII exposure).
+2. Confirm **Hermes Agent** container/runtime availability (Nous Research, OpenAI-compatible port `8642`) on the host machine—or use the n8n AI Agent fallback documented in `pre-build-plan.md`.
+3. Import & publish the latest `n8n/workflows/` exports in http://localhost:5678.

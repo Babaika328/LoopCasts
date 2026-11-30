@@ -81,27 +81,36 @@ function smtp_send(string $host, int $port, string $from, string $to, string $me
     return $ok;
 }
 
-// Branded HTML email shell: neutral canvas, dark green header, green button, footer with the legal company details.
+// Branded HTML email shell (Google-dominant spectrum + purple/orange accents, keeping black pill CTA).
 // $introHtml and $noteHtml are written in code (or already escaped), never raw user input; the button URL is escaped here.
 function email_html(string $heading, string $introHtml, ?string $buttonUrl = null, ?string $buttonLabel = null, string $noteHtml = ''): string
 {
     $button = ($buttonUrl && $buttonLabel)
-        ? '<p style="margin:24px 0;"><a href="' . e($buttonUrl) . '" style="display:inline-block;background:#1f7a5c;color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px;padding:13px 26px;border-radius:9px;">' . e($buttonLabel) . '</a></p>'
+        ? '<p style="margin:26px 0;"><a href="' . e($buttonUrl) . '" style="display:inline-block;background:#111111;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:13px 28px;border-radius:999px;">' . e($buttonLabel) . '</a></p>'
         : '';
     $note = $noteHtml !== ''
-        ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0 4px;background:#f2ede6;border-left:4px solid #1f7a5c;border-radius:6px;"><tr><td style="padding:12px 16px;color:#57534e;font-size:13px;line-height:1.55;">' . $noteHtml . '</td></tr></table>'
+        ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0 4px;background:#f8f9fa;border:1px solid #e8eaed;border-radius:10px;"><tr><td style="padding:13px 16px;color:#5f6368;font-size:13px;line-height:1.55;">' . $noteHtml . '</td></tr></table>'
         : '';
-    return '<!doctype html><html lang="en"><body style="margin:0;padding:0;background:#faf8f4;font-family:Arial,Helvetica,sans-serif;color:#1c1917;">'
-        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf8f4;padding:28px 12px;"><tr><td align="center">'
-        . '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border:1px solid #e4ddd3;border-radius:12px;overflow:hidden;">'
-        . '<tr><td style="background:#13382b;padding:22px 32px;border-bottom:4px solid #1f7a5c;">'
-        . '<div style="font-size:21px;font-weight:bold;color:#ffffff;letter-spacing:-0.02em;">LoopCasts</div>'
-        . '<div style="font-size:12px;color:#a7d7c2;margin-top:3px;">Workflow Automation Training &middot; Ghent</div>'
+    $spectrumBar = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
+        . '<td width="22%" style="height:4px;background:#4285f4;font-size:0;line-height:0;">&nbsp;</td>'
+        . '<td width="20%" style="height:4px;background:#ea4335;font-size:0;line-height:0;">&nbsp;</td>'
+        . '<td width="20%" style="height:4px;background:#fbbc05;font-size:0;line-height:0;">&nbsp;</td>'
+        . '<td width="20%" style="height:4px;background:#34a853;font-size:0;line-height:0;">&nbsp;</td>'
+        . '<td width="9%" style="height:4px;background:#8b5cf6;font-size:0;line-height:0;">&nbsp;</td>'
+        . '<td width="9%" style="height:4px;background:#f97316;font-size:0;line-height:0;">&nbsp;</td>'
+        . '</tr></table>';
+    return '<!doctype html><html lang="en"><body style="margin:0;padding:0;background:#f5f5f7;font-family:Arial,Helvetica,sans-serif;color:#111111;">'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f7;padding:28px 12px;"><tr><td align="center">'
+        . '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border:1px solid #e8eaed;border-radius:14px;overflow:hidden;">'
+        . '<tr><td>' . $spectrumBar . '</td></tr>'
+        . '<tr><td style="padding:24px 32px 10px;border-bottom:1px solid #e8eaed;">'
+        . '<span style="font-size:18px;font-weight:bold;color:#111111;letter-spacing:-0.02em;">LoopCasts</span>'
+        . '<span style="font-size:12px;color:#5f6368;margin-left:10px;">Ghent, Belgium</span>'
         . '</td></tr>'
-        . '<tr><td style="padding:28px 32px 6px;"><div style="font-size:24px;font-weight:bold;color:#13382b;line-height:1.25;">' . e($heading) . '</div></td></tr>'
-        . '<tr><td style="padding:12px 32px 26px;font-size:15px;line-height:1.65;color:#1c1917;"><p style="margin:0 0 16px;">' . $introHtml . '</p>' . $button . $note . '</td></tr>'
-        . '<tr><td style="background:#f2ede6;border-top:1px solid #e4ddd3;padding:16px 32px;font-size:12px;color:#57534e;line-height:1.5;">'
-        . '<strong style="color:#1c1917;">LoopCasts BV</strong> &middot; Fietsstraat 12 bus 2, 9000 Gent &middot; VAT BE 0712.345.678'
+        . '<tr><td style="padding:26px 32px 6px;"><div style="font-size:24px;font-weight:bold;color:#111111;line-height:1.2;letter-spacing:-0.02em;">' . e($heading) . '</div></td></tr>'
+        . '<tr><td style="padding:10px 32px 26px;font-size:15px;line-height:1.65;color:#202124;"><p style="margin:0 0 16px;">' . $introHtml . '</p>' . $button . $note . '</td></tr>'
+        . '<tr><td style="background:#f8f9fa;border-top:1px solid #e8eaed;padding:16px 32px;font-size:12px;color:#5f6368;line-height:1.5;">'
+        . '<strong style="color:#111111;">LoopCasts BV</strong> &middot; Fietsstraat 12 bus 2, 9000 Gent &middot; VAT BE 0712.345.678'
         . '</td></tr></table></td></tr></table></body></html>';
 }
 
