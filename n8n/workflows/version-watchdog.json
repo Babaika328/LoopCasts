@@ -1,0 +1,281 @@
+{
+  "name": "Version & EOL watchdog",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -640,
+        -80
+      ],
+      "id": "b1b2c3d4-2222-4000-8000-000000000001",
+      "name": "Weekly Monday 09:00"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        120
+      ],
+      "id": "b1b2c3d4-2222-4000-8000-000000000002",
+      "name": "Run manually"
+    },
+    {
+      "parameters": {
+        "url": "https://endoflife.date/api/php/8.3.json",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -400,
+        20
+      ],
+      "id": "b1b2c3d4-2222-4000-8000-000000000003",
+      "name": "Fetch PHP 8.3 EOL",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "url": "https://endoflife.date/api/mariadb/11.8.json",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -180,
+        20
+      ],
+      "id": "b1b2c3d4-2222-4000-8000-000000000004",
+      "name": "Fetch MariaDB 11.8 EOL",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/n8n-io/n8n/releases/latest",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "LoopCasts-Version-Watchdog"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        40,
+        20
+      ],
+      "id": "b1b2c3d4-2222-4000-8000-000000000005",
+      "name": "Fetch n8n latest release",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node \"Evaluate versions\" (mode: Run Once for All Items).\n// Evaluates pinned PHP (8.3), MariaDB (11.8), and n8n (2.43.8) against upstream EOL / release payloads.\n// Returns [{ json: { hasAlerts, to, subject, checked_at, html, text, results } }].\nconst PINNED = {\n  php: '8.3',\n  mariadb: '11.8',\n  n8n: '2.43.8',\n};\nconst WARN_DAYS = 90;\n\nconst esc = (s) =>\n  String(s ?? '')\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;')\n    .replace(/'/g, '&#39;');\n\nconst pickCycle = (payload, wantedCycle) => {\n  if (Array.isArray(payload)) {\n    return payload.find((c) => String(c?.cycle ?? '') === wantedCycle) || null;\n  }\n  if (payload && typeof payload === 'object') {\n    if (Array.isArray(payload.result)) {\n      return payload.result.find((c) => String(c?.cycle ?? '') === wantedCycle) || null;\n    }\n    return payload;\n  }\n  return null;\n};\n\nconst evaluateEol = (label, pinned, payload, todayUtc) => {\n  const row = pickCycle(payload, pinned);\n  if (!row || (row.eol === undefined && row.latest === undefined)) {\n    return {\n      component: label,\n      pinned,\n      latest: '?',\n      eol: 'unknown',\n      status: 'WARN',\n      detail: `Cycle ${pinned} payload missing from endoflife.date`,\n    };\n  }\n\n  const latest = String(row.latest ?? '?');\n  const eolRaw = row.eol;\n\n  if (typeof eolRaw === 'string' && /^\\d{4}-\\d{2}-\\d{2}/.test(eolRaw)) {\n    const eolIso = eolRaw.slice(0, 10);\n    const eolDate = new Date(eolIso + 'T00:00:00Z');\n    const daysLeft = Math.floor((eolDate.getTime() - todayUtc.getTime()) / 86400000);\n    if (daysLeft < 0) {\n      return {\n        component: label,\n        pinned,\n        latest,\n        eol: eolIso,\n        status: 'EOL',\n        detail: `Security EOL passed on ${eolIso} (${Math.abs(daysLeft)}d ago)`,\n      };\n    }\n    if (daysLeft <= WARN_DAYS) {\n      return {\n        component: label,\n        pinned,\n        latest,\n        eol: eolIso,\n        status: 'WARN',\n        detail: `EOL in ${daysLeft} days (${eolIso})`,\n      };\n    }\n    return {\n      component: label,\n      pinned,\n      latest,\n      eol: eolIso,\n      status: 'OK',\n      detail: `Supported until ${eolIso} (latest ${latest})`,\n    };\n  }\n\n  if (eolRaw === true) {\n    return {\n      component: label,\n      pinned,\n      latest,\n      eol: 'EOL',\n      status: 'EOL',\n      detail: `Marked EOL upstream (latest ${latest})`,\n    };\n  }\n\n  return {\n    component: label,\n    pinned,\n    latest,\n    eol: 'active',\n    status: 'OK',\n    detail: `Active support (latest ${latest})`,\n  };\n};\n\nconst evaluateN8n = (pinned, releasePayload) => {\n  const rawTag = String(releasePayload?.tag_name ?? '');\n  const latest = rawTag.replace(/^n8n@/, '').replace(/^v/, '').trim();\n  if (!latest) {\n    return {\n      component: 'n8n',\n      pinned,\n      latest: '?',\n      eol: '-',\n      status: 'WARN',\n      detail: 'Could not read latest n8n release tag from GitHub',\n    };\n  }\n  if (latest === pinned) {\n    return {\n      component: 'n8n',\n      pinned,\n      latest,\n      eol: '-',\n      status: 'OK',\n      detail: 'Matches latest upstream release',\n    };\n  }\n  return {\n    component: 'n8n',\n    pinned,\n    latest,\n    eol: '-',\n    status: 'WARN',\n    detail: `Pinned ${pinned}, latest release is ${latest}`,\n  };\n};\n\nconst phpPayload = $('Fetch PHP 8.3 EOL').first().json;\nconst mariadbPayload = $('Fetch MariaDB 11.8 EOL').first().json;\nconst n8nPayload = $('Fetch n8n latest release').first().json;\n\nconst now = new Date();\nconst todayIso = now.toISOString().slice(0, 10);\nconst todayUtc = new Date(todayIso + 'T00:00:00Z');\n\nconst results = [\n  evaluateEol('PHP', PINNED.php, phpPayload, todayUtc),\n  evaluateEol('MariaDB', PINNED.mariadb, mariadbPayload, todayUtc),\n  evaluateN8n(PINNED.n8n, n8nPayload),\n];\n\nconst hasEol = results.some((r) => r.status === 'EOL');\nconst hasAlerts = results.some((r) => r.status === 'EOL' || r.status === 'WARN');\n\nconst badgeHtml = (status) => {\n  if (status === 'EOL') {\n    return '<span style=\"display:inline-block;background:#fce8e6;color:#c5221f;font-size:11px;font-weight:bold;padding:3px 9px;border-radius:999px;\">EOL</span>';\n  }\n  if (status === 'WARN') {\n    return '<span style=\"display:inline-block;background:#fef7e0;color:#b06000;font-size:11px;font-weight:bold;padding:3px 9px;border-radius:999px;\">WARN</span>';\n  }\n  return '<span style=\"display:inline-block;background:#e6f4ea;color:#137333;font-size:11px;font-weight:bold;padding:3px 9px;border-radius:999px;\">OK</span>';\n};\n\nconst spectrumBar =\n  `<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr>` +\n  `<td width=\"22%\" style=\"height:4px;background:#4285f4;font-size:0;line-height:0;\">&nbsp;</td>` +\n  `<td width=\"20%\" style=\"height:4px;background:#ea4335;font-size:0;line-height:0;\">&nbsp;</td>` +\n  `<td width=\"20%\" style=\"height:4px;background:#fbbc05;font-size:0;line-height:0;\">&nbsp;</td>` +\n  `<td width=\"20%\" style=\"height:4px;background:#34a853;font-size:0;line-height:0;\">&nbsp;</td>` +\n  `<td width=\"9%\" style=\"height:4px;background:#8b5cf6;font-size:0;line-height:0;\">&nbsp;</td>` +\n  `<td width=\"9%\" style=\"height:4px;background:#f97316;font-size:0;line-height:0;\">&nbsp;</td></tr></table>`;\n\nconst rowsHtml = results\n  .map(\n    (r) =>\n      `<tr>` +\n      `<td style=\"padding:11px 14px;border-top:1px solid #e8eaed;font-weight:bold;color:#111111;\">${esc(r.component)}</td>` +\n      `<td style=\"padding:11px 14px;border-top:1px solid #e8eaed;font-family:monospace;color:#111111;\">${esc(r.pinned)}</td>` +\n      `<td style=\"padding:11px 14px;border-top:1px solid #e8eaed;\">${badgeHtml(r.status)}</td>` +\n      `<td style=\"padding:11px 14px;border-top:1px solid #e8eaed;color:#3c4043;font-size:13px;\">${esc(r.detail)}</td>` +\n      `</tr>`\n  )\n  .join('');\n\nconst headerBadge = hasEol\n  ? '<span style=\"display:inline-block;background:#fce8e6;color:#c5221f;font-size:11px;font-weight:bold;padding:5px 11px;border-radius:999px;\">ACTION REQUIRED &middot; EOL</span>'\n  : hasAlerts\n    ? '<span style=\"display:inline-block;background:#fef7e0;color:#b06000;font-size:11px;font-weight:bold;padding:5px 11px;border-radius:999px;\">UPDATE / EOL NOTICE</span>'\n    : '<span style=\"display:inline-block;background:#e6f4ea;color:#137333;font-size:11px;font-weight:bold;padding:5px 11px;border-radius:999px;\">ALL RUNTIMES OK</span>';\n\nconst subject = hasEol\n  ? `[LoopCasts] URGENT: Runtime EOL reached (${todayIso})`\n  : hasAlerts\n    ? `[LoopCasts] Version & EOL watchdog notice (${todayIso})`\n    : `[LoopCasts] All pinned runtimes up to date (${todayIso})`;\n\nconst html = `<!doctype html>\n<html lang=\"en\"><body style=\"margin:0;padding:0;background:#f5f5f7;font-family:Arial,Helvetica,sans-serif;color:#111111;\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#f5f5f7;padding:28px 12px;\"><tr><td align=\"center\">\n<table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:100%;max-width:600px;background:#ffffff;border:1px solid #e8eaed;border-radius:14px;overflow:hidden;\">\n  <tr><td>${spectrumBar}</td></tr>\n  <tr><td style=\"padding:22px 30px;border-bottom:1px solid #e8eaed;\">\n    <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr>\n      <td>\n        <span style=\"font-size:18px;font-weight:bold;color:#111111;\">LoopCasts</span>\n        <span style=\"font-size:12px;color:#5f6368;margin-left:10px;\">Infrastructure Watchdog</span>\n      </td>\n      <td align=\"right\" valign=\"middle\">${headerBadge}</td>\n    </tr></table>\n  </td></tr>\n  <tr><td style=\"padding:24px 30px 10px;\">\n    <h1 style=\"font-size:20px;line-height:1.35;margin:0 0 8px;color:#111111;\">Weekly Runtime &amp; EOL Report (${esc(todayIso)})</h1>\n    <p style=\"font-size:14px;line-height:1.6;color:#5f6368;margin:0;\">\n      Pinned container versions in <code style=\"background:#f1f3f4;padding:2px 6px;border-radius:4px;\">.ddev/config.yaml</code> and <code style=\"background:#f1f3f4;padding:2px 6px;border-radius:4px;\">n8n/docker-compose.yml</code> were checked against endoflife.date and GitHub Releases.\n    </p>\n  </td></tr>\n  <tr><td style=\"padding:12px 30px 22px;\">\n    <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"font-size:14px;border:1px solid #e8eaed;border-radius:10px;overflow:hidden;\">\n      <tr style=\"background:#f8f9fa;\">\n        <td style=\"padding:10px 14px;color:#5f6368;font-size:11px;font-weight:bold;text-transform:uppercase;\">Stack</td>\n        <td style=\"padding:10px 14px;color:#5f6368;font-size:11px;font-weight:bold;text-transform:uppercase;\">Pinned</td>\n        <td style=\"padding:10px 14px;color:#5f6368;font-size:11px;font-weight:bold;text-transform:uppercase;\">Status</td>\n        <td style=\"padding:10px 14px;color:#5f6368;font-size:11px;font-weight:bold;text-transform:uppercase;\">Detail</td>\n      </tr>\n      ${rowsHtml}\n    </table>\n  </td></tr>\n  <tr><td style=\"background:#f8f9fa;border-top:1px solid #e8eaed;padding:16px 30px;text-align:center;\">\n    <div style=\"font-size:12px;color:#5f6368;\">Run <strong style=\"color:#111111;\">python3 scripts/check-versions.py</strong> locally to inspect full cycle tables.</div>\n  </td></tr>\n</table>\n</td></tr></table>\n</body></html>`;\n\nconst text = [\n  `LoopCasts Weekly Runtime & EOL Report (${todayIso})`,\n  '',\n  ...results.map((r) => `${r.status.padEnd(4)}  ${r.component.padEnd(8)} ${r.pinned.padEnd(8)} \u2014 ${r.detail}`),\n].join('\\n');\n\nreturn [\n  {\n    json: {\n      hasAlerts,\n      hasEol,\n      checked_at: todayIso,\n      to: 'alerts@loopcasts.test',\n      subject,\n      html,\n      text,\n      results,\n    },\n  },\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        280,
+        20
+      ],
+      "id": "b1b2c3d4-2222-4000-8000-000000000006",
+      "name": "Evaluate versions"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b1b2c3d4-2222-4000-8000-000000000099",
+              "leftValue": "={{ $json.hasAlerts }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        500,
+        20
+      ],
+      "id": "b1b2c3d4-2222-4000-8000-000000000007",
+      "name": "Any alerts?"
+    },
+    {
+      "parameters": {
+        "fromEmail": "LoopCasts Monitor <n8n@loopcasts.test>",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "both",
+        "text": "={{ $json.text }}",
+        "html": "={{ $json.html }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        740,
+        -60
+      ],
+      "id": "b1b2c3d4-2222-4000-8000-000000000008",
+      "name": "Send version alert",
+      "credentials": {
+        "smtp": {
+          "id": "FpFyxe16tvRgDxeN",
+          "name": "SMTP account"
+        }
+      },
+      "retryOnFail": true
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        740,
+        120
+      ],
+      "id": "b1b2c3d4-2222-4000-8000-000000000009",
+      "name": "All runtimes OK"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Weekly Monday 09:00": {
+      "main": [
+        [
+          {
+            "node": "Fetch PHP 8.3 EOL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Fetch PHP 8.3 EOL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch PHP 8.3 EOL": {
+      "main": [
+        [
+          {
+            "node": "Fetch MariaDB 11.8 EOL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch MariaDB 11.8 EOL": {
+      "main": [
+        [
+          {
+            "node": "Fetch n8n latest release",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch n8n latest release": {
+      "main": [
+        [
+          {
+            "node": "Evaluate versions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate versions": {
+      "main": [
+        [
+          {
+            "node": "Any alerts?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any alerts?": {
+      "main": [
+        [
+          {
+            "node": "Send version alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "All runtimes OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "9c9J6sdTjYE8eAMi",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "tags": []
+}

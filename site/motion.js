@@ -4,14 +4,16 @@
   document.documentElement.classList.add('has-js');
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // 1. Multi-color animated typewriter for hero and scroll-triggered headings
+  // 1. Multi-color animated typewriter (wall-clock rAF so navigation loads never stall or blank out)
   var typers = document.querySelectorAll('[data-typewriter]');
   if (typers.length && !reduced) {
+    var nowMs = function () { return window.performance ? window.performance.now() : Date.now(); };
     var startTypewriter = function (el, initialDelay) {
       if (el.getAttribute('data-typed') === '1') { return; }
       el.setAttribute('data-typed', '1');
       var full = (el.getAttribute('data-full-text') || el.textContent || '').trim();
       if (!full.length) { return; }
+      el.setAttribute('data-full-text', full);
       el.textContent = '';
       var textNode = document.createTextNode('');
       var cursor = document.createElement('span');
@@ -19,17 +21,23 @@
       cursor.setAttribute('aria-hidden', 'true');
       el.appendChild(textNode);
       el.appendChild(cursor);
-      var i = 0;
-      var tick = function () {
-        i += 1;
-        textNode.nodeValue = full.slice(0, i);
-        if (i < full.length) {
-          window.setTimeout(tick, 34);
-        } else {
-          window.setTimeout(function () { cursor.classList.add('is-done'); }, 1800);
+
+      var startedAt = nowMs() + initialDelay;
+      var stepType = function (ts) {
+        var elapsed = (typeof ts === 'number' ? ts : nowMs()) - startedAt;
+        if (elapsed > 0) {
+          var count = Math.min(full.length, Math.floor(elapsed / 31) + 1);
+          if (textNode.nodeValue.length !== count) {
+            textNode.nodeValue = full.slice(0, count);
+          }
+          if (count >= full.length) {
+            window.setTimeout(function () { cursor.classList.add('is-done'); }, 1500);
+            return;
+          }
         }
+        window.requestAnimationFrame(stepType);
       };
-      window.setTimeout(tick, initialDelay);
+      window.requestAnimationFrame(stepType);
     };
 
     var scrollTypers = [];
@@ -37,16 +45,22 @@
       var mode = el.getAttribute('data-typewriter') || '';
       var fullText = (el.textContent || '').trim();
       if (!fullText.length) { return; }
+      el.setAttribute('data-full-text', fullText);
       if (mode === 'scroll' && 'IntersectionObserver' in window) {
-        el.setAttribute('data-full-text', fullText);
-        el.textContent = '';
-        var idleCursor = document.createElement('span');
-        idleCursor.className = 'type-cursor';
-        idleCursor.setAttribute('aria-hidden', 'true');
-        el.appendChild(idleCursor);
-        scrollTypers.push(el);
+        var r = el.getBoundingClientRect();
+        var vh = window.innerHeight || 800;
+        if (r.top < vh * 0.95 && r.bottom > 0) {
+          startTypewriter(el, 80);
+        } else {
+          el.textContent = '';
+          var idleCursor = document.createElement('span');
+          idleCursor.className = 'type-cursor';
+          idleCursor.setAttribute('aria-hidden', 'true');
+          el.appendChild(idleCursor);
+          scrollTypers.push(el);
+        }
       } else {
-        startTypewriter(el, 160);
+        startTypewriter(el, 80);
       }
     });
 
@@ -55,15 +69,15 @@
         entries.forEach(function (entry) {
           if (entry.isIntersecting) {
             typeObs.unobserve(entry.target);
-            startTypewriter(entry.target, 140);
+            startTypewriter(entry.target, 80);
           }
         });
-      }, { threshold: 0.35 });
+      }, { threshold: 0.05, rootMargin: '60px 0px' });
       Array.prototype.forEach.call(scrollTypers, function (el) { typeObs.observe(el); });
     }
   }
 
-  // 2. Fluid Full-Screen Organic Morphing Bubble & Wave Sparkles (disabled over header.bar)
+  // 2. Optimized Fluid Bubble & Wave Sparkles (larger radius + visibility gating + cached rect + zero roundRect allocs)
   var canvases = document.querySelectorAll('canvas.sparkle-canvas');
   if (canvases.length) {
     var pointer = {
@@ -101,28 +115,27 @@
     window.addEventListener('blur', function () { pointer.active = false; }, { passive: true });
 
     var clampVal = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
+    var LUT_SIZE = 64;
+    var TWO_PI = Math.PI * 2;
+    var LUT_SCALE = LUT_SIZE / TWO_PI;
 
     Array.prototype.forEach.call(canvases, function (canvas) {
       var ctx = canvas.getContext('2d');
       if (!ctx) { return; }
       var dark = canvas.getAttribute('data-theme') === 'dark';
-      // 80% dominant Google 4 colors (blue, red, yellow, green) + 20% secondary purple & orange
       var palette = dark
         ? ['#8ab4f8', '#f28b82', '#fdd663', '#81c995', '#8ab4f8', '#f28b82', '#fdd663', '#81c995', '#a78bfa', '#fb923c']
         : ['#4285f4', '#ea4335', '#fbbc05', '#34a853', '#4285f4', '#ea4335', '#fbbc05', '#34a853', '#8b5cf6', '#f97316'];
 
       var subtle = canvas.classList.contains('sparkle-subtle');
-      // 560 particles on landing/CTA (180 on wide auth backgrounds) spread across the viewport
+      var count = subtle ? 150 : 480;
       var particles = [];
-      var count = subtle ? 180 : 560;
       for (var k = 0; k < count; k++) {
         var gx = ((k * 0.6180339887) % 1);
         var gy = ((k + 0.5) / count);
-        var jitterX = Math.sin(k * 12.9898) * 0.055;
-        var jitterY = Math.cos(k * 78.233) * 0.055;
         particles.push({
-          nx: clampVal(gx + jitterX, 0.02, 0.98),
-          ny: clampVal(gy + jitterY, 0.04, 0.97),
+          nx: clampVal(gx + Math.sin(k * 12.9898) * 0.055, 0.02, 0.98),
+          ny: clampVal(gy + Math.cos(k * 78.233) * 0.055, 0.04, 0.97),
           x: 0,
           y: 0,
           vx: 0,
@@ -131,24 +144,36 @@
           phase: k * 0.53,
           freq: 0.0065 + (k % 7) * 0.0014,
           drift: 18 + (k % 5) * 5,
-          dashLen: 6.2 + (k % 7) * 1.5,
-          thick: 1.9 + (k % 4) * 0.42,
+          dashLen: 7.0 + (k % 7) * 1.6,
+          thick: 2.0 + (k % 4) * 0.45,
           colorOffset: (k % palette.length),
-          baseAngle: (k * 2.399963) % (Math.PI * 2)
+          baseAngle: (k * 2.399963) % TWO_PI
         });
       }
 
+      var morphLUT = new Float32Array(LUT_SIZE);
       var w = 0, h = 0, dpr = 1;
+      var rectLeft = 0, rectTop = 0, rectDirty = true;
       var bubble = { x: 0, y: 0, vx: 0, vy: 0, init: false };
       var lastAnchor = { x: 0, y: 0 };
       var idleBlend = 1;
+      var inView = true;
+      var rafId = 0;
+
+      var updateRect = function () {
+        var r = canvas.getBoundingClientRect();
+        rectLeft = r.left;
+        rectTop = r.top;
+        rectDirty = false;
+      };
 
       var resize = function () {
-        dpr = Math.min(2, window.devicePixelRatio || 1);
-        w = canvas.clientWidth || canvas.parentElement.clientWidth || 800;
-        h = canvas.clientHeight || canvas.parentElement.clientHeight || 500;
+        dpr = Math.min(1.5, window.devicePixelRatio || 1);
+        w = canvas.clientWidth || (canvas.parentElement ? canvas.parentElement.clientWidth : 0) || 800;
+        h = canvas.clientHeight || (canvas.parentElement ? canvas.parentElement.clientHeight : 0) || 500;
         canvas.width = Math.floor(w * dpr);
         canvas.height = Math.floor(h * dpr);
+        updateRect();
         if (!bubble.init) {
           bubble.x = w * 0.56;
           bubble.y = h * 0.5;
@@ -159,19 +184,23 @@
       };
       resize();
       window.addEventListener('resize', resize, { passive: true });
+      window.addEventListener('scroll', function () { rectDirty = true; }, { passive: true });
 
       var t = 0;
       var draw = function () {
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, w, h);
+        rafId = 0;
+        if (!reduced && (!inView || document.hidden)) { return; }
+        if (rectDirty) { updateRect(); }
+
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
 
         pointer.vx *= 0.85;
         pointer.vy *= 0.85;
 
-        var rect = canvas.getBoundingClientRect();
-        var cx = pointer.tx - rect.left;
-        var cy = pointer.ty - rect.top;
-        var tracking = !reduced && pointer.active && cy > 4 && cy < h + 120 && cx > -180 && cx < w + 180;
+        var cx = pointer.tx - rectLeft;
+        var cy = pointer.ty - rectTop;
+        var tracking = !reduced && pointer.active && cy > 4 && cy < h + 140 && cx > -220 && cx < w + 220;
 
         if (tracking) {
           lastAnchor.x += (cx - lastAnchor.x) * 0.25;
@@ -198,13 +227,28 @@
           bubble.y += bubble.vy;
         }
 
-        var baseR = clampVal(Math.min(w, h) * 0.48, 280, 480);
-        var breath = 1 + 0.13 * Math.sin(t * 0.022);
+        // Larger luminous cloud radius around the cursor + precomputed slime boundary LUT
+        var baseR = clampVal(Math.min(w, h) * 0.66, 380, 680);
+        var breath = 1 + 0.12 * Math.sin(t * 0.022);
         var pointerSpeed = Math.sqrt(pointer.vx * pointer.vx + pointer.vy * pointer.vy);
         var activeBoost = tracking ? (1 + Math.min(0.85, pointerSpeed * 0.05)) : 1;
         var dragSpd = Math.sqrt(bubble.vx * bubble.vx + bubble.vy * bubble.vy);
         var dragAng = Math.atan2(bubble.vy, bubble.vx);
         var dragMag = dragSpd > 0.2 ? Math.min(1, dragSpd / 6) : 0;
+        var mPhase = Math.sin(t * 0.011);
+        for (var a = 0; a < LUT_SIZE; a++) {
+          var aa = (a / LUT_SIZE) * TWO_PI;
+          var m = 1
+            + 0.30 * Math.sin(aa * 2 + t * 0.008)
+            + 0.22 * Math.cos(aa * 3 - t * 0.0063 + mPhase)
+            + 0.16 * Math.sin(aa * 4 + t * 0.0107)
+            + 0.12 * Math.cos(aa * 5 - t * 0.0051);
+          var stretch = dragMag > 0 ? (1 + 0.20 * Math.cos(aa - dragAng) * dragMag) : 1;
+          morphLUT[a] = baseR * m * stretch * breath;
+        }
+
+        var tCos = Math.cos(t * 0.014) * 0.05;
+        var tSin = Math.sin(t * 0.014) * 0.05;
 
         for (var j = 0; j < particles.length; j++) {
           var p = particles[j];
@@ -221,49 +265,39 @@
           var dy = p.y - bubble.y;
           var d = Math.sqrt(dx * dx + dy * dy) || 1;
           var ang = Math.atan2(dy, dx);
-
-          // Fluid slime-like multi-lobe boundary that squishes & stretches with cursor velocity
-          var morph = 1
-            + 0.34 * Math.sin(ang * 2 + t * 0.008)
-            + 0.24 * Math.cos(ang * 3 - t * 0.0063 + Math.sin(t * 0.011))
-            + 0.18 * Math.sin(ang * 4 + t * 0.0107)
-            + 0.14 * Math.cos(ang * 5 - t * 0.0051)
-            + 0.10 * Math.sin(ang * 7 + t * 0.0089);
-          var dragStretch = dragMag > 0 ? (1 + 0.22 * Math.cos(ang - dragAng) * dragMag) : 1;
-          var R = baseR * morph * dragStretch * breath;
-          var band = Math.exp(-Math.pow((d - R * 0.38) / (R * 0.65), 2));
-          var inZone = d < R * 1.55;
-          var waveCrest = Math.sin(d * 0.022 - t * 0.032 + ang * 2);
+          var lutIdx = Math.floor(((ang < 0 ? ang + TWO_PI : ang) * LUT_SCALE)) & 63;
+          var R = morphLUT[lutIdx];
+          var band = Math.exp(-Math.pow((d - R * 0.14) / (R * 0.88), 2));
+          var zoneLimit = R * 1.65;
+          var inZone = d < zoneLimit;
+          var waveCrest = Math.sin(d * 0.02 - t * 0.032 + ang * 2);
 
           if (!reduced) {
             var nxDir = dx / d;
             var nyDir = dy / d;
             if (inZone) {
-              // Gentle anchor retention + strong elastic pull toward morphed slime wave
-              p.vx += (hx - p.x) * 0.008;
-              p.vy += (hy - p.y) * 0.008;
+              p.vx += (hx - p.x) * 0.007;
+              p.vy += (hy - p.y) * 0.007;
 
-              var crestR = R * 0.42 + Math.sin(ang * 3 - t * 0.016) * 20;
-              var zoneFade = 1 - d / (R * 1.55);
-              var radialForce = (crestR - d) * 0.017 * zoneFade * activeBoost + waveCrest * 0.42 * zoneFade;
-              p.vx += nxDir * radialForce - nyDir * 0.15 * zoneFade;
-              p.vy += nyDir * radialForce + nxDir * 0.15 * zoneFade;
+              var crestR = R * 0.18 + Math.sin(ang * 3 - t * 0.016) * 18;
+              var zoneFade = 1 - d / zoneLimit;
+              var radialForce = (crestR - d) * 0.016 * zoneFade * activeBoost + waveCrest * 0.4 * zoneFade;
+              p.vx += nxDir * radialForce - nyDir * 0.14 * zoneFade;
+              p.vy += nyDir * radialForce + nxDir * 0.14 * zoneFade;
 
               if (tracking) {
                 var wake = zoneFade * 0.055;
                 p.vx += pointer.vx * wake;
                 p.vy += pointer.vy * wake;
               }
-              // Tight inner cushion so sparkles hug right around the cursor
-              if (d < 10) {
-                var pushOut = (1 - d / 10) * 0.18;
+              if (d < 3) {
+                var pushOut = (1 - d / 3) * 0.05;
                 p.vx += nxDir * pushOut;
                 p.vy += nyDir * pushOut;
               }
             } else {
-              // Full-screen ambient particles drift gently in ocean wave current
-              p.vx += (hx - p.x) * 0.015 + Math.cos(p.ny * 6 + t * 0.014) * 0.05;
-              p.vy += (hy - p.y) * 0.015 + Math.sin(p.nx * 5 + t * 0.014) * 0.05;
+              p.vx += (hx - p.x) * 0.015 + tCos;
+              p.vy += (hy - p.y) * 0.015 + tSin;
             }
 
             p.vx *= 0.89;
@@ -272,55 +306,89 @@
             p.y += p.vy;
           }
 
-          // Top-edge cutout so sparkles never overlap sticky header
           if (p.y < 14) { continue; }
           var topFade = p.y < 36 ? (p.y - 14) / 22 : 1;
 
-          var intensity = Math.max(0, Math.min(1, band));
+          var intensity = band > 1 ? 1 : band;
           var speed = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
-          var len = 2.4 + intensity * (p.dashLen - 2.4 + waveCrest * 3.8) + Math.min(3.5, speed * 0.35);
-          len = Math.max(2.2, Math.min(18.0, len));
-          var thick = 1.9 + intensity * (p.thick - 1.9);
-          var alpha = (dark ? 0.18 : (subtle ? 0.12 : 0.17))
-            + intensity * (dark ? 0.68 : (subtle ? 0.38 : 0.72))
-            + Math.max(0, waveCrest) * intensity * (subtle ? 0.06 : 0.16);
-          alpha = Math.min(subtle ? 0.55 : 0.96, alpha) * topFade;
-          if (alpha <= 0.02) { continue; }
+          var len = 2.8 + intensity * (p.dashLen - 2.8 + waveCrest * 3.8) + Math.min(3.5, speed * 0.35);
+          len = len < 2.4 ? 2.4 : (len > 18.0 ? 18.0 : len);
+          var thick = 2.0 + intensity * (p.thick - 2.0);
+          var alpha = (dark ? 0.22 : (subtle ? 0.14 : 0.21))
+            + intensity * (dark ? 0.70 : (subtle ? 0.40 : 0.74))
+            + (waveCrest > 0 ? waveCrest : 0) * intensity * (subtle ? 0.06 : 0.15);
+          var maxA = subtle ? 0.56 : 0.96;
+          alpha = (alpha > maxA ? maxA : alpha) * topFade;
+          if (alpha <= 0.025) { continue; }
 
-          var colorSlot = Math.floor((((ang + Math.PI) / (Math.PI * 2)) * palette.length + t * 0.004 + p.colorOffset * 0.15) % palette.length);
+          var colorSlot = Math.floor((((ang + Math.PI) / TWO_PI) * palette.length + t * 0.004 + p.colorOffset * 0.15) % palette.length);
           if (colorSlot < 0) { colorSlot += palette.length; }
 
           var rot = speed > 0.35
             ? Math.atan2(p.vy, p.vx)
             : (intensity > 0.25 ? ang + Math.sin(t * 0.02 + p.phase) * 0.25 : p.baseAngle + t * 0.006);
+          var cr = Math.cos(rot) * dpr;
+          var sr = Math.sin(rot) * dpr;
 
-          ctx.save();
-          ctx.translate(p.x, p.y);
-          ctx.rotate(rot);
+          ctx.setTransform(cr, sr, -sr, cr, p.x * dpr, p.y * dpr);
           ctx.globalAlpha = alpha;
           ctx.fillStyle = palette[colorSlot];
-          ctx.beginPath();
-          if (ctx.roundRect) {
-            ctx.roundRect(-len * 0.5, -thick * 0.5, len, thick, thick * 0.5);
-          } else {
-            ctx.rect(-len * 0.5, -thick * 0.5, len, thick);
-          }
-          ctx.fill();
-          ctx.restore();
+          ctx.fillRect(-len * 0.5, -thick * 0.5, len, thick);
         }
 
         t += 1;
-        if (!reduced) {
-          window.requestAnimationFrame(draw);
+        if (!reduced && inView && !document.hidden) {
+          rafId = window.requestAnimationFrame(draw);
         }
       };
-      draw();
+
+      var startLoop = function () {
+        if (!rafId && inView && !document.hidden) {
+          rafId = window.requestAnimationFrame(draw);
+        }
+      };
+      var stopLoop = function () {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      };
+
+      if (reduced) {
+        draw();
+      } else {
+        if ('IntersectionObserver' in window) {
+          var cObs = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+              inView = entry.isIntersecting;
+              if (inView) { rectDirty = true; startLoop(); } else { stopLoop(); }
+            });
+          }, { rootMargin: '120px 0px' });
+          cObs.observe(canvas);
+        }
+        document.addEventListener('visibilitychange', function () {
+          if (document.hidden) { stopLoop(); } else if (inView) { startLoop(); }
+        });
+        window.addEventListener('pagehide', stopLoop, { passive: true });
+        startLoop();
+      }
     });
   }
 
-  // 3. Scroll reveal + Slide-dot rail active indicator
+  // 3. Guaranteed scroll reveal + Slide-dot rail indicator (never stuck invisible on direct jump/back navigation)
   var reveals = document.querySelectorAll('.reveal');
   if (reveals.length) {
+    var revealVisibleNow = function () {
+      var vh = window.innerHeight || 800;
+      Array.prototype.forEach.call(reveals, function (el) {
+        if (el.classList.contains('is-visible')) { return; }
+        var rect = el.getBoundingClientRect();
+        if (rect.top < vh * 1.1 && rect.bottom > -40) {
+          el.classList.add('is-visible');
+        }
+      });
+    };
+
     if (!reduced && 'IntersectionObserver' in window) {
       var obs = new IntersectionObserver(function (entries) {
         entries.forEach(function (entry) {
@@ -329,8 +397,12 @@
             obs.unobserve(entry.target);
           }
         });
-      }, { threshold: 0.12 });
+      }, { threshold: 0.02, rootMargin: '80px 0px' });
       Array.prototype.forEach.call(reveals, function (el) { obs.observe(el); });
+      revealVisibleNow();
+      window.addEventListener('hashchange', function () { window.setTimeout(revealVisibleNow, 50); }, { passive: true });
+      window.addEventListener('pageshow', revealVisibleNow, { passive: true });
+      window.addEventListener('scroll', revealVisibleNow, { passive: true });
     } else {
       Array.prototype.forEach.call(reveals, function (el) { el.classList.add('is-visible'); });
     }
@@ -511,7 +583,7 @@
     });
   }
 
-  // 7. Page scroll progress, scroll-driven size morphing ([data-scroll-scale]), counters, & payment redirects
+  // 7. Page scroll progress, rAF-interpolated scroll morphing, smooth desktop slide wheel pacing, counters & payment redirects
   var scaleEls = document.querySelectorAll('[data-scroll-scale]');
   var progressBar = document.querySelector('.scroll-progress-bar');
   if (scaleEls.length || progressBar) {
@@ -521,35 +593,188 @@
       });
       document.documentElement.style.setProperty('--page-scroll', '0');
     } else {
-      var scaleTicking = false;
-      var updateScrollScales = function () {
-        scaleTicking = false;
+      var scaleState = Array.prototype.map.call(scaleEls, function (el) {
+        return { el: el, mode: el.getAttribute('data-scroll-scale') || 'card', current: -1, target: 1 };
+      });
+      var currentRatio = -1;
+      var targetRatio = 0;
+      var scaleRaf = 0;
+
+      var computeScrollTargets = function () {
         var vh = window.innerHeight || 800;
         var maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
-        var pageRatio = Math.max(0, Math.min(1, (window.scrollY || window.pageYOffset || 0) / maxScroll));
-        document.documentElement.style.setProperty('--page-scroll', pageRatio.toFixed(4));
+        targetRatio = Math.max(0, Math.min(1, (window.scrollY || window.pageYOffset || 0) / maxScroll));
 
-        Array.prototype.forEach.call(scaleEls, function (el) {
-          var mode = el.getAttribute('data-scroll-scale') || 'card';
-          var rect = el.getBoundingClientRect();
+        for (var i = 0; i < scaleState.length; i++) {
+          var item = scaleState[i];
+          var rect = item.el.getBoundingClientRect();
           var elCenter = rect.top + rect.height * 0.5;
           var dist = Math.abs(elCenter - vh * 0.5);
-          var plateau = mode === 'dark' ? vh * 0.08 : vh * 0.05;
-          var span = mode === 'stage' ? vh * 0.54 : (mode === 'dark' ? vh * 0.62 : vh * 0.56);
+          var plateau = item.mode === 'dark' ? vh * 0.08 : vh * 0.05;
+          var span = item.mode === 'stage' ? vh * 0.56 : (item.mode === 'dark' ? vh * 0.64 : vh * 0.58);
           var raw = Math.max(0, Math.min(1, 1 - Math.max(0, dist - plateau) / Math.max(200, span)));
-          var eased = raw * raw * (3 - 2 * raw);
-          el.style.setProperty('--scroll-p', eased.toFixed(4));
-        });
-      };
-      var scheduleScrollScale = function () {
-        if (!scaleTicking) {
-          scaleTicking = true;
-          window.requestAnimationFrame(updateScrollScales);
+          item.target = raw * raw * (3 - 2 * raw);
         }
       };
-      updateScrollScales();
-      window.addEventListener('scroll', scheduleScrollScale, { passive: true });
-      window.addEventListener('resize', scheduleScrollScale, { passive: true });
+
+      var stepScrollScales = function () {
+        scaleRaf = 0;
+        var active = false;
+        if (currentRatio < 0) { currentRatio = targetRatio; }
+        var dr = targetRatio - currentRatio;
+        if (Math.abs(dr) > 0.0005) {
+          currentRatio += dr * 0.16;
+          active = true;
+        } else {
+          currentRatio = targetRatio;
+        }
+        document.documentElement.style.setProperty('--page-scroll', currentRatio.toFixed(4));
+
+        for (var i = 0; i < scaleState.length; i++) {
+          var item = scaleState[i];
+          if (item.current < 0) { item.current = item.target; }
+          var dp = item.target - item.current;
+          if (Math.abs(dp) > 0.0005) {
+            item.current += dp * 0.11;
+            active = true;
+          } else {
+            item.current = item.target;
+          }
+          item.el.style.setProperty('--scroll-p', item.current.toFixed(4));
+        }
+
+        if (active) {
+          scaleRaf = window.requestAnimationFrame(stepScrollScales);
+        }
+      };
+
+      var kickScrollScales = function () {
+        computeScrollTargets();
+        if (!scaleRaf) {
+          scaleRaf = window.requestAnimationFrame(stepScrollScales);
+        }
+      };
+      kickScrollScales();
+      window.addEventListener('scroll', kickScrollScales, { passive: true });
+      window.addEventListener('resize', kickScrollScales, { passive: true });
+    }
+  }
+
+  // Smooth single-slide desktop wheel pacing on the landing presentation
+  if (document.documentElement.classList.contains('snap-page') && !reduced) {
+    var slideNodes = Array.prototype.slice.call(document.querySelectorAll('[data-slide-id]'));
+    var footNode = document.querySelector('.foot-editorial');
+    if (footNode) { slideNodes.push(footNode); }
+
+    if (slideNodes.length > 1) {
+      var tweenRaf = 0;
+      var wheelAccum = 0;
+      var wheelLastTs = 0;
+      var wheelLockUntil = 0;
+
+      var stopSlideTween = function () {
+        if (tweenRaf) {
+          window.cancelAnimationFrame(tweenRaf);
+          tweenRaf = 0;
+        }
+      };
+
+      var animateScrollTo = function (destY, durationMs) {
+        stopSlideTween();
+        var root = document.documentElement;
+        var prevSnap = root.style.scrollSnapType;
+        root.style.scrollSnapType = 'none';
+        var startY = window.scrollY || window.pageYOffset || 0;
+        var deltaY = destY - startY;
+        var startTs = window.performance ? window.performance.now() : Date.now();
+
+        var step = function (now) {
+          var ts = typeof now === 'number' ? now : Date.now();
+          var u = Math.min(1, (ts - startTs) / durationMs);
+          var ease = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+          window.scrollTo(0, Math.round(startY + deltaY * ease));
+          if (u < 1) {
+            tweenRaf = window.requestAnimationFrame(step);
+          } else {
+            tweenRaf = 0;
+            root.style.scrollSnapType = prevSnap;
+          }
+        };
+        tweenRaf = window.requestAnimationFrame(step);
+      };
+
+      window.addEventListener('pointerdown', stopSlideTween, { passive: true });
+      window.addEventListener('keydown', function (ev) {
+        if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp' || ev.key === 'PageDown' || ev.key === 'PageUp' || ev.key === 'Home' || ev.key === 'End' || ev.key === ' ') {
+          stopSlideTween();
+        }
+      }, { passive: true });
+
+      window.addEventListener('wheel', function (ev) {
+        if (window.innerWidth < 900 || ev.ctrlKey || Math.abs(ev.deltaY) < Math.abs(ev.deltaX)) {
+          return;
+        }
+        var tgt = ev.target;
+        if (tgt && tgt.closest && tgt.closest('input, textarea, select, dialog')) {
+          return;
+        }
+
+        var headerH = 64;
+        var vh = window.innerHeight || 800;
+        var scrollTop = window.scrollY || window.pageYOffset || 0;
+        var maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
+        var viewMid = scrollTop + headerH + (vh - headerH) * 0.5;
+
+        var curIdx = 0;
+        var curTop = 0;
+        var curBottom = vh;
+        for (var s = 0; s < slideNodes.length; s++) {
+          var r = slideNodes[s].getBoundingClientRect();
+          var absTop = scrollTop + r.top;
+          var absBot = absTop + r.height;
+          if (viewMid >= absTop && viewMid <= absBot) {
+            curIdx = s;
+            curTop = absTop;
+            curBottom = absBot;
+            break;
+          }
+          if (absTop <= scrollTop + headerH + 40) {
+            curIdx = s;
+            curTop = absTop;
+            curBottom = absBot;
+          }
+        }
+
+        var dir = ev.deltaY > 0 ? 1 : -1;
+        // Let tall slides (e.g., team + FAQ) scroll naturally inside before advancing
+        var curHeight = curBottom - curTop;
+        if (curHeight > vh - headerH + 36) {
+          if (dir > 0 && scrollTop + vh < curBottom - 18) { return; }
+          if (dir < 0 && scrollTop > curTop - headerH + 18) { return; }
+        }
+
+        var nextIdx = Math.max(0, Math.min(slideNodes.length - 1, curIdx + dir));
+        if (nextIdx === curIdx) { return; }
+
+        ev.preventDefault();
+        var now = window.performance ? window.performance.now() : Date.now();
+        if (now < wheelLockUntil) { return; }
+        if (now - wheelLastTs > 220) { wheelAccum = 0; }
+        wheelLastTs = now;
+        wheelAccum += ev.deltaY;
+        if (Math.abs(wheelAccum) < 28) { return; }
+
+        wheelAccum = 0;
+        wheelLockUntil = now + 640;
+
+        var nextNode = slideNodes[nextIdx];
+        var nextRect = nextNode.getBoundingClientRect();
+        var rawDest = nextNode.classList.contains('foot-editorial')
+          ? Math.max(0, scrollTop + nextRect.bottom - vh)
+          : Math.max(0, scrollTop + nextRect.top - headerH);
+        var dest = Math.min(maxScroll, rawDest);
+        animateScrollTo(dest, 680);
+      }, { passive: false });
     }
   }
 
@@ -762,42 +987,231 @@
     }
   }
 
-  // 11. Ghent studio milestones, member course video playlist, admin auto-filter, & quick ticket templates
-  var milestoneBox = document.querySelector('[data-milestones]');
-  if (milestoneBox) {
-    var mTabs = milestoneBox.querySelectorAll('[data-milestone]');
-    var mDetail = document.getElementById('milestone-detail');
-    var selectMilestone = function (tab) {
-      Array.prototype.forEach.call(mTabs, function (t) {
-        var active = t === tab;
-        t.classList.toggle('is-active', active);
-        t.setAttribute('aria-selected', active ? 'true' : 'false');
-      });
-      if (mDetail) {
-        var tone = tab.getAttribute('data-milestone-tone') || 'b';
-        mDetail.textContent = tab.getAttribute('data-milestone-text') || '';
-        mDetail.className = 'milestone-detail tone-' + tone;
-      }
-    };
-    Array.prototype.forEach.call(mTabs, function (tab) {
-      tab.addEventListener('click', function () { selectMilestone(tab); });
-      tab.addEventListener('mouseenter', function () { selectMilestone(tab); });
-    });
-  }
+  // 11. Interactive member demo video player, admin auto-filter, & quick ticket templates
 
+  var demoPlayer = document.querySelector('[data-demo-player]');
   var lessonBtns = document.querySelectorAll('[data-lesson-btn]');
-  if (lessonBtns.length) {
+  if (demoPlayer) {
+    var canvas = demoPlayer.querySelector('.demo-video-canvas');
+    var playBtn = demoPlayer.querySelector('[data-player-play]');
+    var overlayBtn = demoPlayer.querySelector('[data-player-toggle]');
+    var restartBtn = demoPlayer.querySelector('[data-player-restart]');
+    var fsBtn = demoPlayer.querySelector('[data-player-fullscreen]');
+    var scrub = demoPlayer.querySelector('[data-player-scrub]');
+    var timeEl = demoPlayer.querySelector('[data-player-time]');
+    var speedBtn = demoPlayer.querySelector('[data-player-speed]');
+    var viewport = demoPlayer.querySelector('[data-player-viewport]');
     var pTitle = document.getElementById('player-title');
     var pDur = document.getElementById('player-duration');
     var pSum = document.getElementById('player-summary');
-    Array.prototype.forEach.call(lessonBtns, function (btn) {
+
+    var courseName = demoPlayer.getAttribute('data-course') || 'LoopCasts';
+    var currentTitle = pTitle ? pTitle.textContent : 'Lesson 01';
+    var loopDuration = 30;
+    var elapsed = reduced ? 6 : 0;
+    var playing = !reduced;
+    var speeds = [1, 1.5, 2];
+    var speedIdx = 0;
+    var accentColors = ['#4285f4', '#34a853', '#8b5cf6', '#f97316'];
+    var activeLessonIdx = 0;
+    var lastFrameTs = null;
+    var playerRaf = 0;
+
+    var fmtSec = function (sec) {
+      var s = Math.max(0, Math.floor(sec)) % 60;
+      return '00:' + (s < 10 ? '0' : '') + s;
+    };
+
+    var syncFsState = function () {
+      var fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      var inFs = fsEl === demoPlayer;
+      demoPlayer.classList.toggle('is-fullscreen', inFs);
+      if (fsBtn) {
+        fsBtn.setAttribute('aria-label', inFs ? 'Exit fullscreen' : 'Enter fullscreen');
+      }
+    };
+
+    var syncPlayerUI = function () {
+      demoPlayer.classList.toggle('is-paused', !playing);
+      if (playBtn) {
+        playBtn.setAttribute('aria-label', playing ? 'Pause demo preview' : 'Play demo preview');
+      }
+      if (scrub) {
+        scrub.value = String(Math.round((elapsed / loopDuration) * 1000));
+      }
+      if (timeEl) {
+        timeEl.textContent = fmtSec(elapsed) + ' / 00:' + String(loopDuration);
+      }
+      if (speedBtn) {
+        speedBtn.textContent = speeds[speedIdx] + 'x';
+      }
+    };
+
+    var pCtx = canvas ? canvas.getContext('2d') : null;
+    var drawDemoFrame = function () {
+      if (!pCtx || !canvas) { return; }
+      var cw = canvas.width;
+      var ch = canvas.height;
+      var u = (elapsed % loopDuration) / loopDuration;
+      var phase = elapsed * 1.4;
+      var accent = accentColors[activeLessonIdx % accentColors.length];
+
+      pCtx.clearRect(0, 0, cw, ch);
+      var bgGrad = pCtx.createRadialGradient(cw * 0.5, ch * 0.42, 40, cw * 0.5, ch * 0.5, cw * 0.62);
+      bgGrad.addColorStop(0, '#141923');
+      bgGrad.addColorStop(1, '#08090c');
+      pCtx.fillStyle = bgGrad;
+      pCtx.fillRect(0, 0, cw, ch);
+
+      // Minimalist flowing wave ribbons + 3 glowing nodes
+      for (var wave = 0; wave < 2; wave++) {
+        pCtx.beginPath();
+        pCtx.strokeStyle = wave === 0 ? accent : 'rgba(255,255,255,0.22)';
+        pCtx.lineWidth = wave === 0 ? 3.5 : 2;
+        for (var wx = 80; wx <= cw - 80; wx += 16) {
+          var wy = ch * 0.54 + Math.sin(wx * 0.011 + phase + wave * 1.3) * (34 - wave * 10);
+          if (wx === 80) { pCtx.moveTo(wx, wy); } else { pCtx.lineTo(wx, wy); }
+        }
+        pCtx.stroke();
+      }
+
+      for (var n = 0; n < 3; n++) {
+        var nx = cw * (0.28 + n * 0.22);
+        var ny = ch * 0.54 + Math.sin(nx * 0.011 + phase) * 34;
+        var pulse = 10 + 4 * Math.sin(phase * 1.5 - n * 1.2);
+        pCtx.fillStyle = accentColors[(activeLessonIdx + n) % accentColors.length];
+        pCtx.beginPath();
+        pCtx.arc(nx, ny, pulse, 0, Math.PI * 2);
+        pCtx.fill();
+        pCtx.strokeStyle = '#ffffff';
+        pCtx.lineWidth = 2;
+        pCtx.stroke();
+      }
+
+      // Clean title + minimalist simulation caption
+      pCtx.fillStyle = 'rgba(255,255,255,0.58)';
+      pCtx.font = '600 15px system-ui, sans-serif';
+      pCtx.fillText(courseName.toUpperCase(), 48, 86);
+      pCtx.fillStyle = '#ffffff';
+      pCtx.font = '700 30px system-ui, sans-serif';
+      pCtx.fillText(currentTitle.slice(0, 44), 48, 126);
+
+      pCtx.fillStyle = 'rgba(189,193,198,0.72)';
+      pCtx.font = '500 14px system-ui, sans-serif';
+      pCtx.fillText('Simulated demo loop (' + speeds[speedIdx] + 'x) · Replace canvas when real course video files are added', 48, ch - 36);
+
+      // Clean progress hairline
+      pCtx.fillStyle = 'rgba(255,255,255,0.12)';
+      pCtx.fillRect(0, ch - 4, cw, 4);
+      pCtx.fillStyle = accent;
+      pCtx.fillRect(0, ch - 4, cw * u, 4);
+    };
+
+    var stopPlayerLoop = function () {
+      if (playerRaf) {
+        window.cancelAnimationFrame(playerRaf);
+        playerRaf = 0;
+      }
+      lastFrameTs = null;
+    };
+
+    var tickPlayer = function (ts) {
+      playerRaf = 0;
+      if (!playing || document.hidden) {
+        lastFrameTs = null;
+        return;
+      }
+      if (lastFrameTs === null) { lastFrameTs = ts; }
+      var dt = Math.min(0.1, (ts - lastFrameTs) / 1000);
+      lastFrameTs = ts;
+      elapsed = (elapsed + dt * speeds[speedIdx]) % loopDuration;
+      syncPlayerUI();
+      drawDemoFrame();
+      playerRaf = window.requestAnimationFrame(tickPlayer);
+    };
+
+    var startPlayerLoop = function () {
+      drawDemoFrame();
+      if (playing && !document.hidden && !playerRaf) {
+        lastFrameTs = null;
+        playerRaf = window.requestAnimationFrame(tickPlayer);
+      }
+    };
+
+    var togglePlay = function () {
+      playing = !playing;
+      syncPlayerUI();
+      if (playing) { startPlayerLoop(); } else { stopPlayerLoop(); drawDemoFrame(); }
+    };
+
+    if (playBtn) { playBtn.addEventListener('click', togglePlay); }
+    if (overlayBtn) {
+      overlayBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        togglePlay();
+      });
+    }
+    if (viewport) { viewport.addEventListener('click', togglePlay); }
+    if (restartBtn) {
+      restartBtn.addEventListener('click', function () {
+        elapsed = 0;
+        playing = true;
+        syncPlayerUI();
+        startPlayerLoop();
+      });
+    }
+    if (scrub) {
+      scrub.addEventListener('input', function () {
+        elapsed = (Number(scrub.value) / 1000) * loopDuration;
+        syncPlayerUI();
+        drawDemoFrame();
+      });
+    }
+    if (speedBtn) {
+      speedBtn.addEventListener('click', function () {
+        speedIdx = (speedIdx + 1) % speeds.length;
+        syncPlayerUI();
+        drawDemoFrame();
+      });
+    }
+    if (fsBtn) {
+      fsBtn.addEventListener('click', function () {
+        var fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (fsEl) {
+          if (document.exitFullscreen) { document.exitFullscreen(); }
+          else if (document.webkitExitFullscreen) { document.webkitExitFullscreen(); }
+        } else {
+          if (demoPlayer.requestFullscreen) { demoPlayer.requestFullscreen(); }
+          else if (demoPlayer.webkitRequestFullscreen) { demoPlayer.webkitRequestFullscreen(); }
+        }
+      });
+      document.addEventListener('fullscreenchange', syncFsState);
+      document.addEventListener('webkitfullscreenchange', syncFsState);
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { stopPlayerLoop(); } else if (playing) { startPlayerLoop(); }
+    });
+    window.addEventListener('pagehide', stopPlayerLoop, { passive: true });
+
+    Array.prototype.forEach.call(lessonBtns, function (btn, idx) {
       btn.addEventListener('click', function () {
         Array.prototype.forEach.call(lessonBtns, function (b) { b.classList.toggle('is-active', b === btn); });
-        if (pTitle) { pTitle.textContent = btn.getAttribute('data-lesson-title') || ''; }
+        activeLessonIdx = idx;
+        currentTitle = btn.getAttribute('data-lesson-title') || '';
+        if (pTitle) { pTitle.textContent = currentTitle; }
         if (pDur) { pDur.textContent = btn.getAttribute('data-lesson-duration') || ''; }
         if (pSum) { pSum.textContent = btn.getAttribute('data-lesson-summary') || ''; }
+        elapsed = 0;
+        playing = true;
+        syncPlayerUI();
+        startPlayerLoop();
       });
     });
+
+    syncPlayerUI();
+    syncFsState();
+    startPlayerLoop();
   }
 
   var autoForms = document.querySelectorAll('form[data-auto-filter]');

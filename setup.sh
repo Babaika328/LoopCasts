@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One-command bootstrap for a fresh machine (Ubuntu / WSL2 / macOS / Linux).
 # Clones stay secret-free: generates local .env files, starts DDEV + n8n, loads the schema,
-# seeds the local 1 / 1 dev admin, and checks every service.
+# seeds the local dev accounts (1/1 admin, 2/2 member, 3/3 staff), and checks every service.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -30,7 +30,7 @@ fi
 bash start.sh
 
 echo
-echo "Loading database schema and seeding local dev admin (1 / 1) ..."
+echo "Loading database schema and seeding local dev accounts (1/1 admin, 2/2 member, 3/3 staff) ..."
 ddev mysql < db/schema.sql
 ddev exec php cli/create-admin.php --seed-dev
 
@@ -40,11 +40,12 @@ bash check.sh
 echo
 echo "=== Setup complete ==="
 echo "Site:         https://loopcasts.ddev.site"
-echo "Admin panel:  https://loopcasts.ddev.site/admin/   (login: 1 / password: 1)"
+echo "Admin panel:  https://loopcasts.ddev.site/admin/   (admin: 1/1 · staff: 3/3)"
+echo "Member area:  https://loopcasts.ddev.site/members/ (member: 2/2)"
 echo "n8n UI:       http://localhost:5678"
 echo
 echo "First time on this machine? Finish n8n in 2 minutes:"
 echo "  1. Open http://localhost:5678 and create your local owner account."
-echo "  2. Import n8n/workflows/error-alert.json and n8n/workflows/payment-paid-to-order.json."
-echo "  3. Set the 4 credentials (see docs/new_machine.md) and publish both workflows."
+echo "  2. Import all workflows in n8n/workflows/: error-alert.json, payment-paid-to-order.json, renewal-reminders.json, version-watchdog.json."
+echo "  3. Set the 4 credentials (see docs/new_machine.md) and publish the workflows."
 echo "  4. Verify everything end-to-end: bash test.sh"

@@ -80,6 +80,9 @@ CREATE TABLE IF NOT EXISTS members (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 ALTER TABLE members ADD COLUMN IF NOT EXISTS role ENUM('member','staff','admin') NOT NULL DEFAULT 'member';
+-- Tracks the expiry date we last reminded this member about, so the daily renewal workflow never emails twice for the same period.
+ALTER TABLE members ADD COLUMN IF NOT EXISTS renewal_reminded_until DATE NULL;
+ALTER TABLE members ADD COLUMN IF NOT EXISTS renewal_claim_execution INT UNSIGNED NULL;
 
 -- One-time links to set or reset a password. Only a hash of the link's secret is stored, so a leaked
 -- database cannot be used to take over accounts.

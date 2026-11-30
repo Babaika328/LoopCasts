@@ -1,0 +1,219 @@
+{
+  "name": "Renewal reminders",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -480,
+        -80
+      ],
+      "id": "a1b2c3d4-1111-4000-8000-000000000001",
+      "name": "Daily 08:00"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        120
+      ],
+      "id": "a1b2c3d4-1111-4000-8000-000000000002",
+      "name": "Run manually"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE members\nSET renewal_reminded_until = access_until,\n    renewal_claim_execution = {{ Number($execution.id) || 0 }}\nWHERE access_until BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 14 DAY)\n  AND email LIKE '%@%'\n  AND (renewal_reminded_until IS NULL OR renewal_reminded_until < access_until)",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        -240,
+        20
+      ],
+      "id": "a1b2c3d4-1111-4000-8000-000000000003",
+      "name": "Claim expiring members",
+      "credentials": {
+        "mySql": {
+          "id": "q7Er3R4tW6F4rkkq",
+          "name": "MySQL account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id, email, name,\n       DATE_FORMAT(access_until, '%Y-%m-%d') AS access_until,\n       DATEDIFF(access_until, CURDATE()) AS days_left\nFROM members\nWHERE renewal_claim_execution = {{ Number($execution.id) || 0 }}\n  AND renewal_reminded_until = access_until\n  AND email LIKE '%@%'\nORDER BY access_until ASC, id ASC",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        0,
+        20
+      ],
+      "id": "a1b2c3d4-1111-4000-8000-000000000004",
+      "name": "Fetch claimed members",
+      "credentials": {
+        "mySql": {
+          "id": "q7Er3R4tW6F4rkkq",
+          "name": "MySQL account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node \"Build renewal email\" (mode: Run Once for All Items).\n// Reads expiring member rows from \"Fetch claimed members\" and returns [{ json: { to, member_id, access_until, subject, html, text } }].\n// Returns [] cleanly when zero expiring members matched, preventing downstream email/audit nodes from firing.\nconst esc = (s) =>\n  String(s ?? '')\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;')\n    .replace(/'/g, '&#39;');\n\nconst formatDay = (isoDate) => {\n  const m = String(isoDate ?? '').match(/^(\\d{4})-(\\d{2})-(\\d{2})/);\n  if (m) return `${m[3]}/${m[2]}/${m[1]}`;\n  return String(isoDate ?? '');\n};\n\nconst spectrumBar =\n  `<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr>` +\n  `<td width=\"22%\" style=\"height:4px;background:#4285f4;font-size:0;line-height:0;\">&nbsp;</td>` +\n  `<td width=\"20%\" style=\"height:4px;background:#ea4335;font-size:0;line-height:0;\">&nbsp;</td>` +\n  `<td width=\"20%\" style=\"height:4px;background:#fbbc05;font-size:0;line-height:0;\">&nbsp;</td>` +\n  `<td width=\"20%\" style=\"height:4px;background:#34a853;font-size:0;line-height:0;\">&nbsp;</td>` +\n  `<td width=\"9%\" style=\"height:4px;background:#8b5cf6;font-size:0;line-height:0;\">&nbsp;</td>` +\n  `<td width=\"9%\" style=\"height:4px;background:#f97316;font-size:0;line-height:0;\">&nbsp;</td></tr></table>`;\n\nconst renewUrl = 'https://loopcasts.ddev.site/order.php?plan=yearly';\nconst accountUrl = 'https://loopcasts.ddev.site/members/';\n\nconst results = [];\nfor (const item of $input.all()) {\n  const m = item.json || {};\n  const email = String(m.email ?? '').trim();\n  if (!email || !email.includes('@')) continue;\n\n  const memberId = Number(m.id) || 0;\n  const name = String(m.name ?? 'there').trim() || 'there';\n  const accessUntilIso = String(m.access_until ?? '').slice(0, 10);\n  const accessDay = formatDay(accessUntilIso);\n  const daysLeft = Number.isFinite(Number(m.days_left)) ? Number(m.days_left) : 0;\n\n  let timingPhrase = `expires in ${daysLeft} days`;\n  let badgeText = `RENEWAL REMINDER &middot; ${daysLeft} DAYS LEFT`;\n  if (daysLeft <= 0) {\n    timingPhrase = 'expires today';\n    badgeText = 'RENEWAL REMINDER &middot; EXPIRES TODAY';\n  } else if (daysLeft === 1) {\n    timingPhrase = 'expires tomorrow';\n    badgeText = 'RENEWAL REMINDER &middot; 1 DAY LEFT';\n  }\n\n  const subject = `Your LoopCasts access ${timingPhrase} (${accessDay})`;\n\n  const html = `<!doctype html>\n<html lang=\"en\"><body style=\"margin:0;padding:0;background:#f5f5f7;font-family:Arial,Helvetica,sans-serif;color:#111111;\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#f5f5f7;padding:28px 12px;\"><tr><td align=\"center\">\n<table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:100%;max-width:600px;background:#ffffff;border:1px solid #e8eaed;border-radius:14px;overflow:hidden;\">\n  <tr><td>${spectrumBar}</td></tr>\n  <tr><td style=\"padding:22px 32px;border-bottom:1px solid #e8eaed;\">\n    <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr>\n      <td>\n        <span style=\"font-size:18px;font-weight:bold;color:#111111;\">LoopCasts</span>\n        <span style=\"font-size:12px;color:#5f6368;margin-left:10px;\">Ghent &middot; Automation Trainings</span>\n      </td>\n      <td align=\"right\" valign=\"middle\">\n        <span style=\"display:inline-block;background:#fef7e0;color:#b06000;font-size:11px;font-weight:bold;padding:5px 11px;border-radius:999px;\">${badgeText}</span>\n      </td>\n    </tr></table>\n  </td></tr>\n  <tr><td style=\"padding:28px 32px 12px;\">\n    <h1 style=\"font-size:22px;line-height:1.3;margin:0 0 12px;color:#111111;\">Hi ${esc(name)}, keep your automation streak going</h1>\n    <p style=\"font-size:15px;line-height:1.65;color:#3c4043;margin:0 0 16px;\">\n      Your LoopCasts subscription ${esc(timingPhrase)} on <strong>${esc(accessDay)}</strong>.\n      Renewing now keeps uninterrupted access to all 60+ hands-on courses, weekly new releases, and your billing archive.\n    </p>\n  </td></tr>\n  <tr><td style=\"padding:4px 32px 20px;\">\n    <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#f8f9fa;border:1px solid #e8eaed;border-radius:10px;\">\n      <tr><td style=\"padding:14px 16px;font-size:14px;line-height:1.6;\">\n        <div style=\"font-size:11px;font-weight:bold;letter-spacing:0.05em;color:#5f6368;text-transform:uppercase;margin-bottom:4px;\">Current subscription</div>\n        <strong>Account:</strong> ${esc(email)}<br>\n        <strong>Access valid until:</strong> ${esc(accessDay)}\n      </td></tr>\n    </table>\n  </td></tr>\n  <tr><td align=\"center\" style=\"padding:6px 32px 26px;\">\n    <a href=\"${renewUrl}\" style=\"display:inline-block;background:#111111;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:13px 28px;border-radius:999px;\">\n      Renew my subscription &rarr;\n    </a>\n    <div style=\"margin-top:12px;font-size:13px;color:#5f6368;\">\n      Or view your account &amp; past invoices at <a href=\"${accountUrl}\" style=\"color:#1967d2;text-decoration:none;\">loopcasts.ddev.site/members/</a>\n    </div>\n  </td></tr>\n  <tr><td style=\"background:#f8f9fa;border-top:1px solid #e8eaed;padding:16px 32px;text-align:center;\">\n    <div style=\"font-size:12px;color:#5f6368;\">LoopCasts BV &middot; Fietsstraat 12 bus 2, 9000 Gent &middot; Reply if you have any questions.</div>\n  </td></tr>\n</table>\n</td></tr></table>\n</body></html>`;\n\n  const text = [\n    `Hi ${name},`,\n    '',\n    `Your LoopCasts subscription ${timingPhrase} (${accessDay}).`,\n    `Renew anytime to keep access to all courses and weekly video drops:`,\n    `  ${renewUrl}`,\n    '',\n    `View your account and invoices: ${accountUrl}`,\n    '',\n    'LoopCasts BV \u00b7 Ghent, Belgium',\n  ].join('\\n');\n\n  results.push({\n    json: {\n      to: email,\n      member_id: memberId,\n      access_until: accessUntilIso,\n      days_left: daysLeft,\n      subject,\n      html,\n      text,\n    },\n  });\n}\n\nreturn results;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        20
+      ],
+      "id": "a1b2c3d4-1111-4000-8000-000000000005",
+      "name": "Build renewal email"
+    },
+    {
+      "parameters": {
+        "fromEmail": "LoopCasts <renewals@loopcasts.test>",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "both",
+        "text": "={{ $json.text }}",
+        "html": "={{ $json.html }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        20
+      ],
+      "id": "a1b2c3d4-1111-4000-8000-000000000006",
+      "name": "Send renewal email",
+      "credentials": {
+        "smtp": {
+          "id": "FpFyxe16tvRgDxeN",
+          "name": "SMTP account"
+        }
+      },
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO audit_log (actor_id, actor_email, action, target, details, ip)\nVALUES (\n  NULL,\n  'n8n',\n  'renewal_reminder_sent',\n  CONCAT('member:', {{ Number($('Build renewal email').item.json.member_id) || 0 }}),\n  CONCAT('Sent renewal reminder for access_until=', '{{ $('Build renewal email').item.json.access_until }}'),\n  '127.0.0.1'\n)",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        720,
+        20
+      ],
+      "id": "a1b2c3d4-1111-4000-8000-000000000007",
+      "name": "Log audit entry",
+      "credentials": {
+        "mySql": {
+          "id": "q7Er3R4tW6F4rkkq",
+          "name": "MySQL account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Daily 08:00": {
+      "main": [
+        [
+          {
+            "node": "Claim expiring members",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Claim expiring members",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim expiring members": {
+      "main": [
+        [
+          {
+            "node": "Fetch claimed members",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch claimed members": {
+      "main": [
+        [
+          {
+            "node": "Build renewal email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build renewal email": {
+      "main": [
+        [
+          {
+            "node": "Send renewal email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send renewal email": {
+      "main": [
+        [
+          {
+            "node": "Log audit entry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "9c9J6sdTjYE8eAMi",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "tags": []
+}

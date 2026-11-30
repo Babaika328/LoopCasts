@@ -228,7 +228,7 @@ def test_member_courses_video_library_and_active_order_notice():
 
     email, jar = logged_in_member("yearly")
     status, _, body = site("GET", "/members/courses.php", jar=jar)
-    assert status == 200 and "Video player placeholder" in body and "Unlocked" in body
+    assert status == 200 and "DEMO PREVIEW" in body and "demo-video-canvas" in body and "Unlocked" in body
 
     order_status, _, order_body = site("GET", "/order.php", jar=jar)
     assert order_status == 200 and "already have an active subscription" in order_body

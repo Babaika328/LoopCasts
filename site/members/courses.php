@@ -105,22 +105,45 @@ account_header($member, 'courses');
   $firstLesson = $active['lessons'][0];
 ?>
   <div class="video-layout">
-    <section class="video-stage">
-      <div class="video-screen">
-        <div class="video-play-ring" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 19,12 8,19"/></svg>
+    <section class="video-stage demo-player" data-demo-player data-course="<?= e($selectedCourse) ?>">
+      <div class="demo-viewport" data-player-viewport>
+        <canvas class="demo-video-canvas" width="960" height="540" aria-label="Animated demo lesson preview"></canvas>
+        <span class="demo-pill">DEMO PREVIEW &middot; LOOPED ANIMATION</span>
+        <button type="button" class="demo-overlay-btn" data-player-toggle aria-label="Play or pause demo preview">
+          <svg class="ico-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="8,5 19,12 8,19"/></svg>
+          <svg class="ico-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="4" height="14" rx="1"/><rect x="13" y="5" width="4" height="14" rx="1"/></svg>
+        </button>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-icon-btn" data-player-play aria-label="Pause demo preview" title="Play / Pause">
+          <svg class="ico-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="8,5 19,12 8,19"/></svg>
+          <svg class="ico-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="4" height="14" rx="1"/><rect x="13" y="5" width="4" height="14" rx="1"/></svg>
+        </button>
+        <button type="button" class="demo-icon-btn" data-player-restart aria-label="Restart demo preview" title="Restart">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+        <input type="range" class="demo-scrubber" min="0" max="1000" value="0" data-player-scrub aria-label="Seek timeline">
+        <span class="demo-time mono" data-player-time>00:00 / 00:30</span>
+        <button type="button" class="demo-ctrl-btn mono" data-player-speed aria-label="Cycle playback speed" title="Playback speed">1x</button>
+        <button type="button" class="demo-icon-btn" data-player-fullscreen aria-label="Toggle fullscreen" title="Fullscreen">
+          <svg class="ico-fs-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          <svg class="ico-fs-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>
+        </button>
+      </div>
+      <div class="demo-caption">
+        <div class="demo-caption-head">
+          <span class="badge badge-info" id="player-duration"><?= e($firstLesson[1]) ?></span>
+          <span class="sub">Interactive simulated stream (not a real recorded video)</span>
         </div>
-        <span class="badge badge-info" id="player-duration"><?= e($firstLesson[1]) ?></span>
         <h2 id="player-title"><?= e($firstLesson[0]) ?></h2>
         <p class="sub" id="player-summary"><?= e($firstLesson[2]) ?></p>
-        <p class="video-note">Video player placeholder &mdash; lessons stream here in production.</p>
-      </div>
-      <div class="video-meta">
-        <div>
-          <span class="badge badge-ok"><?= e($selectedCourse) ?></span>
-          <span class="sub"><?= e($active['level']) ?> &middot; <?= e($active['count']) ?> &middot; <?= e($active['total']) ?></span>
+        <div class="video-meta">
+          <div>
+            <span class="badge badge-ok"><?= e($selectedCourse) ?></span>
+            <span class="sub"><?= e($active['level']) ?> &middot; <?= e($active['count']) ?> &middot; <?= e($active['total']) ?></span>
+          </div>
+          <span class="sub">Switch chapters on the right</span>
         </div>
-        <span class="sub">Interactive lesson preview</span>
       </div>
     </section>
 

@@ -10,7 +10,7 @@ Active build — core order-to-cash, member portal, admin panel, and CI automati
 - **Minimalist Interactive Website (`site/index.html`):** Google Antigravity-inspired white/black presentation layout with typing hero, mouse-reactive Google-spectrum sparkles, filterable course catalogue, interactive 4-step workflow showcase, Ghent team & FAQ accordion.
 - **Order & VAT Engine (`site/order.php`, `site/order.js`):** Live Belgian 21% vs EU reverse-charge 0% VAT preview, server-side validation, rate limiting.
 - **Payment Simulator (`site/pay/`):** Mollie-compatible hosted checkout with fetch-to-confirm API and double-webhook idempotency testing.
-- **n8n Workflows (`n8n/workflows/`):** `Payment paid to order` (order recording, gap-free invoice numbering, Belgian OGM reference, branded HTML+text emails) and `Error alert`.
+- **n8n Workflows (`n8n/workflows/`):** `Payment paid to order` (order recording, gap-free invoice numbering, Belgian OGM reference, branded HTML+text emails), `Renewal reminders` (daily expiry nudge with claim tracking), `Version & EOL watchdog` (weekly PHP/MariaDB/n8n check), and `Error alert`.
 - **Members Area & Support (`site/members/`, `site/contact.php`):** bcrypt auth (`__Host-loopcasts` HTTPS / `loopcasts_http` local HTTP cookies), one-time password links, printable invoices with Belgian OGM/VCS reference, readable `.html` (or `.json`) GDPR export, and public `/contact.php` support tickets.
 - **Role-Based Admin Panel (`site/admin/`):** `staff` and `admin` roles, 5-KPI dashboard, searchable Orders/Members/Invoices, Extend/Revoke access with mandatory reason, Monthly Revenue + CSV export, Support Tickets queue + human approval/reply, and Audit Log.
 - **CI & Version Watchdog (`.github/workflows/ci.yml`, `scripts/check-versions.py`):** Automated PHP/JS/JSON checks, secret-leak guard, MOO self-test, and weekly PHP/MariaDB/n8n EOL watchdog.
@@ -39,7 +39,7 @@ bash reset-demo.sh   # clears test rows before a demo (asks first)
 
 - **Site:** https://loopcasts.ddev.site
 - **Support form:** https://loopcasts.ddev.site/contact.php
-- **Admin Panel:** https://loopcasts.ddev.site/admin/ (local dev login: **`1`** / **`1`** after `setup.sh` or `ddev exec php cli/create-admin.php --seed-dev`)
+- **Admin & Member Portal:** https://loopcasts.ddev.site/admin/ & `/members/` (dev logins after `setup.sh` or `ddev exec php cli/create-admin.php --seed-dev`: **`1`/`1`** admin, **`2`/`2`** member, **`3`/`3`** staff)
 - **n8n:** http://localhost:5678
 - **Full multi-machine transition guide:** [`docs/new_machine.md`](docs/new_machine.md)
 

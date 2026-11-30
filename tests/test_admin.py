@@ -54,6 +54,17 @@ def test_dev_admin_1_1_can_log_in_and_open_dashboard():
     for heading in ("Active members", "Orders this month", "Revenue this month", "Open tickets", "Attention needed"):
         assert heading in body
 
+    # 2/2 = Demo Member (can open member courses + demo player, forbidden from /admin/)
+    (status_m, headers_m, _), jar_m = login("2", "2")
+    assert status_m == 302 and headers_m["location"] == "/members/"
+    assert site("GET", "/members/courses.php", jar=jar_m)[0] == 200
+    assert site("GET", "/admin/", jar=jar_m)[0] == 403
+
+    # 3/3 = Demo Staff (can open /admin/, forbidden from admin-only member mutation)
+    (status_s, headers_s, _), jar_s = login("3", "3")
+    assert status_s == 302 and headers_s["location"] == "/members/"
+    assert site("GET", "/admin/", jar=jar_s)[0] == 200
+
 
 # --- Access control & RBAC ----------------------------------------------------------------------------------------
 

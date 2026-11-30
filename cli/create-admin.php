@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// CLI-only tool to create or update staff/admin accounts (or seed the local 1 / 1 dev admin).
+// CLI-only tool to create or update staff/admin accounts (or seed local dev test accounts 1/1, 2/2, 3/3).
 // There is intentionally NO web endpoint to elevate a member's role.
 if (PHP_SAPI !== 'cli') {
     http_response_code(403);
@@ -31,37 +31,44 @@ if ($args[0] === '--seed-dev') {
         fwrite(STDERR, "Refused: --seed-dev cannot run when APP_ENV=production.\n");
         exit(1);
     }
-    $login = '1';
-    $name = 'Dev Admin';
-    $role = 'admin';
-    $hash = password_hash('1', PASSWORD_DEFAULT);
 
-    $pdo->prepare(
+    $devAccounts = [
+        ['1', 'Dev Admin', 'admin', '1', '2099-12-31'],
+        ['2', 'Demo Member', 'member', '2', date('Y-m-d', strtotime('+1 year'))],
+        ['3', 'Demo Staff', 'staff', '3', '2099-12-31'],
+    ];
+
+    $upsert = $pdo->prepare(
         'INSERT INTO members (email, name, role, password_hash, access_until)
          VALUES (:e, :n, :r, :h, :u)
          ON DUPLICATE KEY UPDATE name = VALUES(name), role = VALUES(role), password_hash = VALUES(password_hash), access_until = VALUES(access_until)'
-    )->execute([
-        ':e' => $login,
-        ':n' => $name,
-        ':r' => $role,
-        ':h' => $hash,
-        ':u' => '2099-12-31',
-    ]);
+    );
+    $lookup = $pdo->prepare('SELECT id FROM members WHERE email = :e');
+    $seededSummary = [];
 
-    $st = $pdo->prepare('SELECT id FROM members WHERE email = :e');
-    $st->execute([':e' => $login]);
-    $id = (int)$st->fetchColumn();
+    foreach ($devAccounts as [$login, $name, $role, $pw, $until]) {
+        $upsert->execute([
+            ':e' => $login,
+            ':n' => $name,
+            ':r' => $role,
+            ':h' => password_hash($pw, PASSWORD_DEFAULT),
+            ':u' => $until,
+        ]);
+        $lookup->execute([':e' => $login]);
+        $id = (int)$lookup->fetchColumn();
+        $seededSummary[] = "$login/$pw ($role, id=$id)";
+        echo "Seeded local dev $role: login='$login', password='$pw' (id=$id, access_until=$until).\n";
+    }
 
     $pdo->prepare('INSERT INTO audit_log (actor_id, actor_email, action, target, details, ip) VALUES (NULL, :ae, :ac, :t, :d, :ip)')
         ->execute([
             ':ae' => 'cli',
-            ':ac' => 'cli_seed_dev_admin',
-            ':t'  => 'member:' . $id,
-            ':d'  => 'Seeded local dev admin (login=1)',
+            ':ac' => 'cli_seed_dev_accounts',
+            ':t'  => 'dev_seed',
+            ':d'  => 'Seeded local dev accounts: ' . implode(', ', $seededSummary),
             ':ip' => '127.0.0.1',
         ]);
 
-    echo "Seeded local dev admin: login='1', password='1', role='admin' (id=$id).\n";
     exit(0);
 }
 
