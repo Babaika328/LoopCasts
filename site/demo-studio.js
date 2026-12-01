@@ -1,6 +1,27 @@
-// LoopCasts Dark-Editorial Live Demo Studio, Architecture Telemetry Map & KBC CSV Matcher (strict CSP).
+// LoopCasts Minimalist Live Demo Studio, 3-Tab Controller, Clear Pause/Countdown, & Live EPC QR / KBC Lab (strict CSP).
 (function () {
   'use strict';
+
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 1. Clean 3-Tab Demo Lab switcher
+  var tabBtns = document.querySelectorAll('[data-demo-tab]');
+  var tabPanels = document.querySelectorAll('[data-demo-panel]');
+  function activateTab(key) {
+    Array.prototype.forEach.call(tabBtns, function (b) {
+      var active = b.getAttribute('data-demo-tab') === key;
+      b.classList.toggle('is-active', active);
+      b.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    Array.prototype.forEach.call(tabPanels, function (p) {
+      p.hidden = p.getAttribute('data-demo-panel') !== key;
+    });
+  }
+  Array.prototype.forEach.call(tabBtns, function (btn) {
+    btn.addEventListener('click', function () {
+      activateTab(btn.getAttribute('data-demo-tab'));
+    });
+  });
 
   var studio = document.querySelector('[data-demo-studio]');
   if (!studio || !window.fetch) { return; }
@@ -12,6 +33,7 @@
   var speedBtn = studio.querySelector('[data-demo-speed]');
   var cleanBtn = studio.querySelector('[data-demo-clean]');
   var progressFill = studio.querySelector('[data-demo-progress]');
+  var countdownEl = studio.querySelector('[data-demo-countdown]');
   var statusBadge = studio.querySelector('[data-demo-status]');
   var chButtons = studio.querySelectorAll('[data-demo-chapter]');
   var nodeEls = studio.querySelectorAll('[data-map-node]');
@@ -31,12 +53,16 @@
   var autoPlaying = false;
   var paused = false;
   var busy = false;
-  var autoTimer = 0;
+  var tickIv = 0;
+  var remainingMs = 0;
+  var totalDelayMs = 0;
+  var typeTimer = 0;
   var speeds = [
-    { label: '1x pace', delay: 4800 },
-    { label: '1.5x fast', delay: 2800 },
-    { label: '0.75x slow', delay: 7200 }
+    { label: '1x pace', mult: 1.0 },
+    { label: '0.75x slow', mult: 1.45 },
+    { label: '1.5x fast', mult: 0.65 }
   ];
+  var chapterBaseMs = { 1: 7000, 2: 8500, 3: 8500, 4: 8000, 5: 9000, 6: 9500, 7: 8500 };
   var speedIdx = 0;
   var completed = {};
 
@@ -45,34 +71,68 @@
     while (el.firstChild) { el.removeChild(el.firstChild); }
   }
 
-  function setStatus(text, isBusy) {
+  function stopCountdown() {
+    if (tickIv) { window.clearInterval(tickIv); tickIv = 0; }
+  }
+
+  function setStatus(text, state) {
     if (!statusBadge) { return; }
     statusBadge.textContent = text;
-    statusBadge.classList.toggle('badge-warn', !!isBusy);
-    statusBadge.classList.toggle('badge-ok', !isBusy);
+    statusBadge.classList.remove('is-playing', 'is-paused', 'is-busy');
+    if (state === 'playing') { statusBadge.classList.add('is-playing'); }
+    else if (state === 'paused') { statusBadge.classList.add('is-paused'); }
+    else if (state === 'busy') { statusBadge.classList.add('is-busy'); }
   }
 
   function setProgress(pct) {
     if (!progressFill) { return; }
     var c = Math.max(0, Math.min(100, pct));
-    progressFill.style.setProperty('--demo-progress', c.toFixed(0) + '%');
+    progressFill.style.setProperty('--demo-progress', c.toFixed(1) + '%');
+  }
+
+  function setCountdownText(txt) {
+    if (countdownEl) { countdownEl.textContent = txt; }
   }
 
   function updateControls() {
+    studio.classList.toggle('is-paused', !!(autoPlaying && paused));
     if (pauseBtn) {
       pauseBtn.disabled = !autoPlaying;
-      pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+      pauseBtn.textContent = paused ? '\u25B6 Resume' : '\u23F8 Pause';
+      pauseBtn.classList.toggle('demo-btn-resume', !!(autoPlaying && paused));
     }
     if (nextBtn) {
       nextBtn.disabled = busy;
     }
     if (startBtn) {
       startBtn.disabled = busy;
-      startBtn.textContent = autoPlaying ? 'Restart 7-Chapter Story' : 'Start 7-Chapter Story Mode';
+      startBtn.textContent = autoPlaying ? 'Restart 7-Chapter Story' : 'Run 7-Chapter Backend Story';
     }
     if (speedBtn) {
       speedBtn.textContent = speeds[speedIdx].label;
     }
+  }
+
+  function typeStory(text) {
+    if (typeTimer) { window.clearInterval(typeTimer); typeTimer = 0; }
+    if (!storyEl) { return; }
+    var full = String(text || '');
+    if (reduced || !full.length) {
+      storyEl.textContent = full;
+      return;
+    }
+    storyEl.textContent = '';
+    var idx = 0;
+    typeTimer = window.setInterval(function () {
+      idx += 2;
+      if (idx >= full.length) {
+        storyEl.textContent = full;
+        window.clearInterval(typeTimer);
+        typeTimer = 0;
+      } else {
+        storyEl.textContent = full.slice(0, idx);
+      }
+    }, 18);
   }
 
   function highlightMap(activeNodes, activeEdges, telemetry) {
@@ -158,7 +218,7 @@
   function renderChapterData(data) {
     if (titleEl) { titleEl.textContent = data.title || 'Chapter complete'; }
     if (subEl) { subEl.textContent = data.subtitle || ''; }
-    if (storyEl) { storyEl.textContent = data.frontend_story || ''; }
+    typeStory(data.frontend_story || '');
     if (msEl) { msEl.textContent = (data.duration_ms || 0) + ' ms'; }
 
     clearEl(mediaEl);
@@ -232,37 +292,69 @@
     }).then(function (r) { return r.json(); });
   }
 
+  function startCountdown(ms) {
+    stopCountdown();
+    totalDelayMs = ms;
+    remainingMs = ms;
+    if (!autoPlaying || paused) { return; }
+
+    var updateLabel = function () {
+      var secs = Math.max(0, Math.ceil(remainingMs / 1000));
+      setCountdownText('Next chapter in ' + secs + 's');
+      var basePct = ((currentChapter - 1) / TOTAL_CHAPTERS) * 100;
+      var slicePct = (1 / TOTAL_CHAPTERS) * 100;
+      var frac = totalDelayMs > 0 ? (1 - remainingMs / totalDelayMs) : 1;
+      setProgress(basePct + slicePct * frac);
+    };
+    updateLabel();
+
+    tickIv = window.setInterval(function () {
+      if (!autoPlaying || paused) { return; }
+      remainingMs -= 200;
+      if (remainingMs <= 0) {
+        stopCountdown();
+        if (currentChapter < TOTAL_CHAPTERS) {
+          runChapter(currentChapter + 1);
+        }
+      } else {
+        updateLabel();
+      }
+    }, 200);
+  }
+
   function scheduleNext() {
-    if (autoTimer) { window.clearTimeout(autoTimer); autoTimer = 0; }
+    stopCountdown();
     if (!autoPlaying || paused) { return; }
     if (currentChapter >= TOTAL_CHAPTERS) {
       autoPlaying = false;
-      setStatus('All 7 chapters complete — inspect live records or clean data', false);
+      setProgress(100);
+      setCountdownText('Completed (7/7)');
+      setStatus('COMPLETE · Inspect live records or click Clean Demo Data', 'playing');
       updateControls();
       return;
     }
-    setStatus('Auto-advancing to Chapter ' + (currentChapter + 1) + '...', false);
-    autoTimer = window.setTimeout(function () {
-      if (autoPlaying && !paused) {
-        runChapter(currentChapter + 1);
-      }
-    }, speeds[speedIdx].delay);
+    var base = chapterBaseMs[currentChapter] || 8000;
+    var delay = Math.round(base * speeds[speedIdx].mult);
+    setStatus('PLAYING · Chapter ' + currentChapter + ' of ' + TOTAL_CHAPTERS, 'playing');
+    startCountdown(delay);
   }
 
   function runChapter(ch) {
     if (busy) { return; }
-    if (autoTimer) { window.clearTimeout(autoTimer); autoTimer = 0; }
+    stopCountdown();
     busy = true;
     currentChapter = ch;
     markChapterButtons(ch);
-    setProgress(((ch - 0.4) / TOTAL_CHAPTERS) * 100);
-    setStatus('Executing live Chapter ' + ch + ' / ' + TOTAL_CHAPTERS + '...', true);
+    setProgress(((ch - 0.6) / TOTAL_CHAPTERS) * 100);
+    setCountdownText('Running Ch ' + ch + '...');
+    setStatus('RUNNING · Executing live Chapter ' + ch + ' / ' + TOTAL_CHAPTERS, 'busy');
     updateControls();
 
     postDemoApi({ action: 'chapter', chapter: ch }).then(function (data) {
       busy = false;
       if (!data || !data.ok) {
-        setStatus((data && data.error) || 'Chapter failed', true);
+        setStatus((data && data.error) || 'Chapter failed', 'paused');
+        setCountdownText('Error');
         autoPlaying = false;
         updateControls();
         return;
@@ -274,19 +366,22 @@
       if (autoPlaying) {
         scheduleNext();
       } else {
-        setStatus('Chapter ' + ch + ' verified live (' + data.duration_ms + 'ms)', false);
+        setCountdownText('Chapter ' + ch + ' done');
+        setStatus('READY · Chapter ' + ch + ' verified live (' + data.duration_ms + 'ms)', 'playing');
       }
       updateControls();
     }).catch(function () {
       busy = false;
       autoPlaying = false;
-      setStatus('Network error calling /admin/demo-api.php', true);
+      setCountdownText('Offline');
+      setStatus('Network error calling /admin/demo-api.php', 'paused');
       updateControls();
     });
   }
 
   if (startBtn) {
     startBtn.addEventListener('click', function () {
+      activateTab('story');
       completed = {};
       autoPlaying = true;
       paused = false;
@@ -298,10 +393,13 @@
       if (!autoPlaying) { return; }
       paused = !paused;
       if (paused) {
-        if (autoTimer) { window.clearTimeout(autoTimer); autoTimer = 0; }
-        setStatus('Story Mode paused on Chapter ' + currentChapter, false);
+        stopCountdown();
+        var secsLeft = Math.max(1, Math.ceil(remainingMs / 1000));
+        setStatus('PAUSED · Chapter ' + currentChapter + ' held — click Resume', 'paused');
+        setCountdownText('PAUSED (' + secsLeft + 's left)');
       } else {
-        scheduleNext();
+        setStatus('PLAYING · Resuming Chapter ' + currentChapter, 'playing');
+        startCountdown(Math.max(1200, remainingMs));
       }
       updateControls();
     });
@@ -324,17 +422,19 @@
       if (busy) { return; }
       autoPlaying = false;
       paused = false;
-      if (autoTimer) { window.clearTimeout(autoTimer); autoTimer = 0; }
-      setStatus('Cleaning @demo.test & @scam.invalid rows...', true);
+      stopCountdown();
+      setStatus('CLEANING · Removing synthetic @demo.test rows & emails...', 'busy');
+      setCountdownText('Cleaning...');
       postDemoApi({ action: 'cleanup' }).then(function (data) {
         if (data && data.ok) {
           completed = {};
           currentChapter = 0;
           setProgress(0);
           markChapterButtons(0);
-          setStatus(data.message || 'Demo rows cleaned', false);
+          setCountdownText('Clean');
+          setStatus('READY · ' + (data.message || 'Demo rows cleaned'), 'playing');
         } else {
-          setStatus((data && data.error) || 'Cleanup failed', true);
+          setStatus((data && data.error) || 'Cleanup failed', 'paused');
         }
         updateControls();
       });
@@ -361,14 +461,48 @@
   Array.prototype.forEach.call(nodeEls, function (el) {
     el.addEventListener('click', function () {
       var id = el.getAttribute('data-map-node');
-      var targetCh = nodeChapterMap[id] || 1;
       autoPlaying = false;
       paused = false;
-      runChapter(targetCh);
+      runChapter(nodeChapterMap[id] || 1);
     });
   });
 
-  // Standalone Interactive KBC Bank Statement CSV OGM Mod-97 Matcher
+  // 2. Live Interactive Belgian EPC SEPA QR & OGM Generator (Tab 2)
+  var qrLab = document.querySelector('[data-qr-lab]');
+  if (qrLab) {
+    var qrInvIn = qrLab.querySelector('[data-qr-inv]');
+    var qrAmtIn = qrLab.querySelector('[data-qr-amt]');
+    var qrBtn = qrLab.querySelector('[data-qr-generate]');
+    var qrOgmOut = qrLab.querySelector('[data-qr-ogm-out]');
+    var qrPayOut = qrLab.querySelector('[data-qr-payload-out]');
+    var qrSlot = qrLab.querySelector('[data-qr-svg-slot]');
+    var qrCardInv = qrLab.querySelector('[data-qr-card-inv]');
+
+    function updateLiveQr() {
+      if (!qrBtn) { return; }
+      qrBtn.disabled = true;
+      postDemoApi({
+        action: 'qr_preview',
+        invoice_number: qrInvIn ? qrInvIn.value : '2026-0042',
+        amount_eur: qrAmtIn ? qrAmtIn.value : '180.29'
+      }).then(function (data) {
+        if (!data || !data.ok) {
+          if (qrOgmOut) { qrOgmOut.textContent = (data && data.error) || 'Invalid invoice format'; }
+          return;
+        }
+        if (qrOgmOut) { qrOgmOut.textContent = data.ogm; }
+        if (qrPayOut) { qrPayOut.textContent = data.epc_payload; }
+        if (qrCardInv) { qrCardInv.textContent = data.invoice_number + ' \u00B7 ' + data.amount_eur; }
+        if (qrSlot && data.qr_svg) {
+          clearEl(qrSlot);
+          appendSvgSafe(qrSlot, data.qr_svg);
+        }
+      }).finally(function () { qrBtn.disabled = false; });
+    }
+    if (qrBtn) { qrBtn.addEventListener('click', updateLiveQr); }
+  }
+
+  // 3. Standalone Interactive KBC Bank Statement CSV OGM Mod-97 Matcher (Tab 2)
   var kbcBox = document.querySelector('[data-kbc-matcher]');
   if (kbcBox) {
     var kbcSimBtn = kbcBox.querySelector('[data-kbc-simulate]');
@@ -423,8 +557,7 @@
       var tbody = document.createElement('tbody');
       (data.result.rows || []).forEach(function (r) {
         var tr = document.createElement('tr');
-        var cells = [r.date || '—', r.counterparty || '—', r.amount_eur || '—', r.ogm_normalized || r.reference || '—'];
-        cells.forEach(function (txt, idx) {
+        [r.date || '—', r.counterparty || '—', r.amount_eur || '—', r.ogm_normalized || r.reference || '—'].forEach(function (txt, idx) {
           var td = document.createElement('td');
           if (idx >= 2) { td.className = 'mono'; }
           td.textContent = txt;
@@ -463,17 +596,15 @@
     if (kbcSimBtn) {
       kbcSimBtn.addEventListener('click', function () {
         kbcSimBtn.disabled = true;
-        postDemoApi({ action: 'kbc_match', mode: 'sample' }).then(function (data) {
-          renderKbcFull(data);
-        }).finally(function () { kbcSimBtn.disabled = false; });
+        postDemoApi({ action: 'kbc_match', mode: 'sample' }).then(renderKbcFull)
+          .finally(function () { kbcSimBtn.disabled = false; });
       });
     }
     if (kbcMatchBtn) {
       kbcMatchBtn.addEventListener('click', function () {
         kbcMatchBtn.disabled = true;
-        postDemoApi({ action: 'kbc_match', mode: 'custom', csv_text: kbcTextarea ? kbcTextarea.value : '' }).then(function (data) {
-          renderKbcFull(data);
-        }).finally(function () { kbcMatchBtn.disabled = false; });
+        postDemoApi({ action: 'kbc_match', mode: 'custom', csv_text: kbcTextarea ? kbcTextarea.value : '' }).then(renderKbcFull)
+          .finally(function () { kbcMatchBtn.disabled = false; });
       });
     }
     if (kbcFileInput) {
@@ -491,20 +622,21 @@
     }
   }
 
-  // Initial check for Cross-Page Frontend Story Tour handoff (?autoplay=backend or ?autoplay=full)
+  // Initial load / cross-page tour handoff
   var params = new URLSearchParams(window.location.search);
   var autoParam = params.get('autoplay');
   updateControls();
-  if (autoParam === 'backend') {
+  if (autoParam === 'backend' || autoParam === 'finale') {
+    activateTab('story');
     autoPlaying = true;
     paused = false;
     runChapter(4);
   } else if (autoParam === 'full') {
+    activateTab('story');
     autoPlaying = true;
     paused = false;
     runChapter(1);
   } else {
-    // Run lightweight Chapter 1 telemetry probe once on page load so the Architecture Map comes alive immediately
     runChapter(1);
   }
 })();

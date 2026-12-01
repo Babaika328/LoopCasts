@@ -165,12 +165,25 @@ def test_demo_api_rbac_csrf_kbc_matcher_and_all_7_story_chapters():
     st_ms, _, ms_raw = site("GET", "/members/me.php", jar=staff_jar)
     assert st_ms == 200 and json.loads(ms_raw)["admin"] is False
 
-    # Verify Live Demo Studio page renders dark studio + telemetry map + KBC matcher with strict CSP
+    # Verify Live Demo Studio page renders clean 3-tab studio (NO sparkles!), visible EPC QR on load, telemetry map & KBC matcher with strict CSP
     st_dev, headers, dev_html = site("GET", "/admin/dev.php", jar=admin_jar)
     assert st_dev == 200
-    for marker in ("data-demo-studio", "data-map-node", "data-kbc-matcher", "demo-studio.js", "story-tour.js", "data-start-full-tour"):
-        assert marker in dev_html
+    assert "sparkle-canvas" not in dev_html
+    for marker in (
+        "data-demo-studio", "data-demo-tab=\"story\"", "data-demo-tab=\"kbc\"", "data-demo-tab=\"tools\"",
+        "data-demo-countdown", "class=\"epc-qr-svg\"", "data-qr-lab", "data-map-node", "data-kbc-matcher",
+        "demo-studio.js", "story-tour.js", "data-start-full-tour",
+    ):
+        assert marker in dev_html, f"Missing {marker!r} on /admin/dev.php"
     assert not re.search(r"\sstyle=", dev_html) and "<style" not in dev_html
+
+    # Verify slower clock speed, unmistakable pause state, and virtual cursor in static assets
+    css_txt = (ROOT / "site/style.css").read_text(encoding="utf-8")
+    assert "animation: iconOrbit 14s linear infinite" in css_txt
+    assert ".demo-studio.is-paused" in css_txt and ".tour-cursor" in css_txt
+    tour_js = (ROOT / "site/story-tour.js").read_text(encoding="utf-8")
+    for tok in ("tour-cursor", "moveCursorTo", "kanban_seed_triage", "/members/courses.php", "/members/profile.php", "/admin/ticket.php"):
+        assert tok in tour_js
 
     # Dashboard shows Launch Story Mode for admin, hidden for staff
     assert "data-start-full-tour" in site("GET", "/admin/", jar=admin_jar)[2]
@@ -178,6 +191,22 @@ def test_demo_api_rbac_csrf_kbc_matcher_and_all_7_story_chapters():
 
     csrf = get_csrf("/admin/dev.php", admin_jar)
     try:
+        # Live QR preview endpoint works cleanly
+        st_qr, _, qr_raw = site("POST", "/admin/demo-api.php", {
+            "csrf": csrf, "action": "qr_preview", "invoice_number": "2026-0042", "amount_eur": "180.29",
+        }, jar=admin_jar)
+        assert st_qr == 200
+        qr_json = json.loads(qr_raw)
+        assert qr_json["ok"] is True and qr_json["ogm"] == "+++202/6000/04236+++" and 'class="epc-qr-svg"' in qr_json["qr_svg"]
+
+        # Kanban seed + triage endpoint used by 5-min Story Mode works cleanly
+        st_kt, _, kt_raw = site("POST", "/admin/demo-api.php", {
+            "csrf": csrf, "action": "kanban_seed_triage",
+        }, jar=admin_jar)
+        assert st_kt == 200
+        kt_json = json.loads(kt_raw)
+        assert kt_json["ok"] is True and kt_json["nl_ticket_id"] > 0 and kt_json["attack_category"] == "scam_or_spam"
+
         # Execute all 7 live Story Mode chapters sequentially
         for ch in range(1, 8):
             st, _, raw = site("POST", "/admin/demo-api.php", {"csrf": csrf, "action": "chapter", "chapter": ch}, jar=admin_jar)

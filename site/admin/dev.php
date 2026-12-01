@@ -4,6 +4,7 @@ require __DIR__ . '/../lib/admin.php';
 require_once __DIR__ . '/../lib/shop.php';
 require_once __DIR__ . '/../lib/payments.php';
 require_once __DIR__ . '/../lib/invoice.php';
+require_once __DIR__ . '/../lib/qr.php';
 require_once __DIR__ . '/../lib/members.php';
 require_once __DIR__ . '/../lib/ai_triage.php';
 
@@ -582,20 +583,38 @@ $stats = [
                  + (int)$pdo->query("SELECT COUNT(*) FROM members WHERE email LIKE '%@demo.test'")->fetchColumn(),
 ];
 
+$latestInv = $pdo->query(
+    'SELECT i.invoice_number, i.total_cents, o.vat_rule
+     FROM invoices i JOIN orders o ON o.id = i.order_id
+     ORDER BY i.invoice_number DESC LIMIT 1'
+)->fetch();
+$initQrInv = $latestInv ? (string)$latestInv['invoice_number'] : '2026-0042';
+$initQrCents = $latestInv ? (int)$latestInv['total_cents'] : 18029;
+$initQrOgm = ogm_reference($initQrInv);
+$initQrPayload = epc_sepa_payload($initQrCents, $initQrOgm);
+$initQrSvg = render_qr_svg($initQrPayload, 'Belgian SEPA EPC QR for ' . $initQrInv . ' (' . $initQrOgm . ')');
+$initQrEurPlain = number_format($initQrCents / 100, 2, '.', '');
+$activeTab = ($_SERVER['REQUEST_METHOD'] === 'POST' || $notice !== null || $error !== null) ? 'tools' : 'story';
+
 admin_page_start('Live Demo Studio & Lab', $actor, 'dev');
 ?>
 <?php if ($returnHref): ?>
   <p class="back-row"><a class="btn btn-quiet btn-sm" href="<?= e($returnHref) ?>">&larr; Back to <?= e($returnLabel) ?></a></p>
 <?php endif; ?>
 
-<section class="demo-studio" id="demo-studio" data-demo-studio data-csrf="<?= e(csrf_token()) ?>">
-  <canvas class="sparkle-canvas sparkle-subtle" data-theme="dark" aria-hidden="true"></canvas>
+<div class="demo-lab-tabs" role="tablist" aria-label="Demo Lab sections">
+  <button class="demo-lab-tab<?= $activeTab === 'story' ? ' is-active' : '' ?>" type="button" role="tab" aria-selected="<?= $activeTab === 'story' ? 'true' : 'false' ?>" data-demo-tab="story">1. Story &amp; Architecture</button>
+  <button class="demo-lab-tab<?= $activeTab === 'kbc' ? ' is-active' : '' ?>" type="button" role="tab" aria-selected="<?= $activeTab === 'kbc' ? 'true' : 'false' ?>" data-demo-tab="kbc">2. KBC CSV &amp; EPC QR Lab</button>
+  <button class="demo-lab-tab<?= $activeTab === 'tools' ? ' is-active' : '' ?>" type="button" role="tab" aria-selected="<?= $activeTab === 'tools' ? 'true' : 'false' ?>" data-demo-tab="tools">3. Quick Dev Tests</button>
+</div>
 
+<div class="demo-tab-panel" data-demo-panel="story"<?= $activeTab !== 'story' ? ' hidden' : '' ?>>
+<section class="demo-studio" id="demo-studio" data-demo-studio data-csrf="<?= e(csrf_token()) ?>">
   <div class="demo-studio-head">
     <div>
-      <span class="demo-kicker"><span class="demo-kicker-dot" aria-hidden="true"></span> Automated Presentation Engine</span>
+      <span class="demo-kicker"><span class="demo-kicker-dot" aria-hidden="true"></span> Automated Presentation Studio</span>
       <h1 class="h1-small">LoopCasts Live Demo Studio</h1>
-      <p class="sub">Run the entire business &amp; AI automation stack automatically with real MariaDB transactions, real n8n webhooks, Belgian EPC SEPA QR codes, KBC CSV Mod-97 reconciliation, and live MCP/AI security telemetry.</p>
+      <p class="sub">Minimalist live control room: launch the 5-minute automated cross-page website tour or run the 7-chapter backend story with real MariaDB locks, n8n webhooks, Belgian EPC QR codes, KBC Mod-97 matching, and MCP/AI guardrails.</p>
     </div>
     <div class="actions">
       <a class="btn btn-dark-ghost btn-sm" href="https://loopcasts.ddev.site:8026" target="_blank" rel="noopener">Mailpit</a>
@@ -605,17 +624,20 @@ admin_page_start('Live Demo Studio & Lab', $actor, 'dev');
   </div>
 
   <div class="demo-studio-controls">
-    <button class="btn btn-white btn-sm" type="button" data-demo-play>Start 7-Chapter Story Mode</button>
-    <button class="btn btn-dark-ghost btn-sm" type="button" data-start-full-tour>&#9654; Start Cross-Page Frontend Tour</button>
-    <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-pause disabled>Pause</button>
+    <button class="btn btn-white btn-sm" type="button" data-start-full-tour>&#9654; Start 5-Min Full-Site Story Mode</button>
+    <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-play>Run 7-Chapter Backend Story</button>
+    <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-pause disabled>&#9208; Pause</button>
     <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-next>Next &rarr;</button>
     <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-speed>1x pace</button>
     <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-clean>Clean Demo Data</button>
-    <span class="badge badge-ok" data-demo-status>Ready · Live telemetry active</span>
+    <span class="demo-state-pill" data-demo-status>READY · Click a chapter or start story</span>
   </div>
 
-  <div class="demo-studio-progress" aria-hidden="true">
-    <span class="demo-studio-progress-fill" data-demo-progress></span>
+  <div class="demo-countdown-row" aria-live="polite">
+    <div class="demo-studio-progress" aria-hidden="true">
+      <span class="demo-studio-progress-fill" data-demo-progress></span>
+    </div>
+    <span class="demo-countdown-label mono" data-demo-countdown>Idle</span>
   </div>
 
   <div class="demo-telemetry-map" aria-label="Live architecture telemetry map">
@@ -679,16 +701,25 @@ admin_page_start('Live Demo Studio & Lab', $actor, 'dev');
   <div class="demo-stage-grid">
     <div class="demo-pane">
       <span class="demo-pane-label">Frontend &amp; Business Impact</span>
-      <h2 data-stage-title>Initializing live architecture telemetry...</h2>
-      <p class="sub" data-stage-sub>Press "Start 7-Chapter Story Mode" to watch every subsystem run automatically, or "Start Cross-Page Frontend Tour" to walk the actual website end-to-end.</p>
+      <h2 data-stage-title>Live Architecture Telemetry</h2>
+      <p class="sub" data-stage-sub>Press "Start 5-Min Full-Site Story Mode" for an automated hands-free tour across the entire website, Member Portal, Admin Panel, and Kanban — or click any chapter above.</p>
       <p class="demo-story-copy" data-stage-story></p>
-      <div data-stage-media></div>
+      <div data-stage-media>
+        <div class="demo-qr-card">
+          <div class="demo-qr-box"><?= $initQrSvg ?></div>
+          <div class="demo-qr-meta">
+            <p><strong>Live Belgian EPC SEPA QR (<?= e($initQrInv) ?>)</strong></p>
+            <p><?= e(eur_be($initQrCents)) ?> &middot; Scan with any Belgian banking app</p>
+            <p class="mono"><?= e($initQrOgm) ?> &middot; BE68 5390 0754 7034</p>
+          </div>
+        </div>
+      </div>
       <div class="actions" data-stage-links></div>
     </div>
     <div class="demo-pane">
       <span class="demo-pane-label">Live Backend Telemetry &amp; Execution Trace</span>
       <ul class="demo-terminal-log" data-stage-log>
-        <li>[01] Waiting for live telemetry probe...</li>
+        <li>[01] Probing MariaDB, Payment API, n8n, Mailpit, and Read-Only MCP...</li>
       </ul>
       <details class="demo-raw-json">
         <summary>Inspect raw backend JSON payload</summary>
@@ -697,12 +728,48 @@ admin_page_start('Live Demo Studio & Lab', $actor, 'dev');
     </div>
   </div>
 </section>
+</div>
+
+<div class="demo-tab-panel" data-demo-panel="kbc"<?= $activeTab !== 'kbc' ? ' hidden' : '' ?>>
+<section class="card" id="epc-qr-lab" data-qr-lab>
+  <div class="split-head">
+    <div>
+      <h2>Live Belgian EPC SEPA QR &amp; Mod-97 OGM Generator</h2>
+      <p class="sub">Pure offline ISO 18004 (EC Level M) EPC069-12 QR generator — encodes LoopCasts IBAN, exact EUR amount, and Belgian Mod-97 structured reference so bank transfers match automatically.</p>
+    </div>
+  </div>
+  <div class="qr-live-grid">
+    <div class="form">
+      <div class="field">
+        <label for="qr-inv-input">Invoice number (<code>YYYY-NNNN</code>)</label>
+        <input id="qr-inv-input" type="text" value="<?= e($initQrInv) ?>" data-qr-inv>
+      </div>
+      <div class="field">
+        <label for="qr-amt-input">Amount (EUR)</label>
+        <input id="qr-amt-input" type="text" value="<?= e($initQrEurPlain) ?>" data-qr-amt>
+      </div>
+      <div class="actions">
+        <button class="btn btn-sm" type="button" data-qr-generate>Update Live EPC QR</button>
+        <span class="sub mono" data-qr-ogm-out><?= e($initQrOgm) ?></span>
+      </div>
+      <details class="dev-controls">
+        <summary>Inspect official EPC069-12 payload text</summary>
+        <pre class="ticket-body mono" data-qr-payload-out><?= e($initQrPayload) ?></pre>
+      </details>
+    </div>
+    <div class="qr-live-card">
+      <div class="invoice-epc-qr" data-qr-svg-slot><?= $initQrSvg ?></div>
+      <strong class="mono" data-qr-card-inv><?= e($initQrInv) ?> &middot; <?= e(eur_be($initQrCents)) ?></strong>
+      <span class="sub">Scannable with KBC / Belfius / ING / Payconiq</span>
+    </div>
+  </div>
+</section>
 
 <section class="card" id="kbc-matcher" data-kbc-matcher>
   <div class="split-head">
     <div>
       <h2>Friday KBC Bank Statement CSV Matcher (Belgian Mod-97 OGM)</h2>
-      <p class="sub">Demonstrates how LoopCasts eliminates 66% unmatched KBC bank transfers: auto-matches valid <code>+++OGM+++</code> invoices, catches 1-digit typos mathematically via Modulo-97, and flags short payments or unreferenced transfers.</p>
+      <p class="sub">Auto-matches valid <code>+++OGM+++</code> invoices against MariaDB, catches 1-digit typos mathematically via Modulo-97, and flags short payments or unreferenced transfers.</p>
     </div>
     <div class="actions">
       <button class="btn btn-sm" type="button" data-kbc-simulate>Simulate Friday KBC CSV</button>
@@ -721,7 +788,9 @@ admin_page_start('Live Demo Studio & Lab', $actor, 'dev');
   </div>
   <div class="stack-top-sm" data-kbc-output aria-live="polite"></div>
 </section>
+</div>
 
+<div class="demo-tab-panel" data-demo-panel="tools"<?= $activeTab !== 'tools' ? ' hidden' : '' ?>>
 <div class="card">
   <div class="split-head">
     <div>
@@ -839,6 +908,7 @@ admin_page_start('Live Demo Studio & Lab', $actor, 'dev');
       <button class="btn btn-danger btn-sm" type="submit" name="action" value="cleanup_demo">Clean @demo.test rows</button>
     </form>
   </section>
+</div>
 </div>
 <script src="/demo-studio.js" defer></script>
 <?php page_end();
