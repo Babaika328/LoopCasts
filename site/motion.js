@@ -107,8 +107,28 @@
       return !!(ev.target && ev.target.closest && ev.target.closest('header.bar'));
     };
 
+    var tourPointerLock = false;
+    window.addEventListener('loopcasts:tour-pointer', function (ev) {
+      var d = ev && ev.detail ? ev.detail : {};
+      tourPointerLock = !!d.lock;
+      if (d.active && typeof d.x === 'number' && typeof d.y === 'number') {
+        var dvx = d.x - pointer.lastX;
+        var dvy = d.y - pointer.lastY;
+        pointer.lastX = d.x;
+        pointer.lastY = d.y;
+        pointer.vx = Math.max(-24, Math.min(24, pointer.vx * 0.55 + dvx * 0.45));
+        pointer.vy = Math.max(-24, Math.min(24, pointer.vy * 0.55 + dvy * 0.45));
+        pointer.tx = d.x;
+        pointer.ty = d.y;
+        pointer.active = true;
+      } else {
+        pointer.active = false;
+      }
+    });
+
     if (!isMobileTouch) {
       window.addEventListener('pointermove', function (ev) {
+        if (tourPointerLock) { return; }
         if (ev.pointerType === 'touch' || ev.pointerType === 'pen') {
           pointer.active = false;
           return;
@@ -129,8 +149,8 @@
       }, { passive: true });
     }
 
-    document.addEventListener('mouseleave', function () { pointer.active = false; }, { passive: true });
-    window.addEventListener('blur', function () { pointer.active = false; }, { passive: true });
+    document.addEventListener('mouseleave', function () { if (!tourPointerLock) { pointer.active = false; } }, { passive: true });
+    window.addEventListener('blur', function () { if (!tourPointerLock) { pointer.active = false; } }, { passive: true });
 
     var clampVal = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
     var LUT_SIZE = 64;
@@ -1249,6 +1269,10 @@
       });
       document.addEventListener('fullscreenchange', syncFsState);
       document.addEventListener('webkitfullscreenchange', syncFsState);
+      window.addEventListener('loopcasts:player-fullscreen', function (ev) {
+        var on = !!(ev && ev.detail && ev.detail.enabled);
+        demoPlayer.classList.toggle('is-fullscreen', on);
+      });
     }
 
     document.addEventListener('visibilitychange', function () {

@@ -727,6 +727,12 @@ admin_page_start('Live Demo Studio & Lab', $actor, 'dev');
       </details>
     </div>
   </div>
+
+  <div class="demo-stage-footer">
+    <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-prev>&larr; Previous chapter</button>
+    <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-pause disabled>&#9208; Pause</button>
+    <button class="btn btn-white btn-sm" type="button" data-demo-next>Next chapter &rarr;</button>
+  </div>
 </section>
 </div>
 

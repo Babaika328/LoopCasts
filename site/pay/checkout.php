@@ -3,6 +3,7 @@ declare(strict_types=1);
 // Test checkout page (stands in for the provider's hosted checkout). Nothing is ever charged.
 require __DIR__ . '/../lib/bootstrap.php';
 require __DIR__ . '/../lib/payments.php';
+require __DIR__ . '/../lib/qr.php';
 require __DIR__ . '/../lib/layout.php';
 
 $id = (string)($_GET['id'] ?? $_POST['id'] ?? '');
@@ -33,6 +34,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $p['status'] === 'open') {
 $num10 = str_pad((string)(hexdec(substr(md5($id), 0, 8)) % 9000000000 + 1000000000), 10, '0', STR_PAD_LEFT);
 $mod97 = (int)$num10 % 97;
 $demoOgm = '+++' . substr($num10, 0, 3) . '/' . substr($num10, 3, 4) . '/' . substr($num10, 7, 3) . str_pad((string)($mod97 === 0 ? 97 : $mod97), 2, '0', STR_PAD_LEFT) . '+++';
+$checkoutQrSvg = render_qr_svg(
+    epc_sepa_payload((int)$p['amount_cents'], $demoOgm),
+    'Belgian SEPA EPC QR for ' . euro((int)$p['amount_cents']) . ' (' . $demoOgm . ')'
+);
 ?>
 <!doctype html>
 <html lang="en">
@@ -138,12 +143,19 @@ $demoOgm = '+++' . substr($num10, 0, 3) . '/' . substr($num10, 3, 4) . '/' . sub
       </div>
 
       <div class="pay-panel" data-pay-panel="sepa" hidden>
-        <strong>SEPA Instant Credit Transfer (Sandbox)</strong>
-        <dl class="facts">
-          <dt>Beneficiary</dt><dd>LoopCasts BV</dd>
-          <dt>IBAN</dt><dd class="mono">BE68 5390 0754 7034</dd>
-          <dt>Structured ref (OGM)</dt><dd class="mono"><?= e($demoOgm) ?></dd>
-        </dl>
+        <strong>SEPA Instant Credit Transfer (Belgian EPC QR)</strong>
+        <div class="invoice-epc-panel">
+          <div class="invoice-epc-qr"><?= $checkoutQrSvg ?></div>
+          <div class="invoice-epc-info">
+            <dl class="facts">
+              <dt>Beneficiary</dt><dd>LoopCasts BV</dd>
+              <dt>IBAN</dt><dd class="mono">BE68 5390 0754 7034</dd>
+              <dt>Amount</dt><dd><?= e(euro((int)$p['amount_cents'])) ?></dd>
+              <dt>Structured ref (OGM)</dt><dd class="mono"><?= e($demoOgm) ?></dd>
+            </dl>
+            <p class="hint">Scan with any Belgian banking app (KBC, Belfius, ING, Payconiq) or click Pay below to complete sandbox settlement.</p>
+          </div>
+        </div>
       </div>
 
       <form class="form" method="post" action="/pay/checkout.php">

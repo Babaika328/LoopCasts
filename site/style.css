@@ -421,19 +421,17 @@ main { flex: 1 0 auto; }
 .icon-float { animation: iconFloat 3.6s ease-in-out infinite; transform-origin: center; will-change: transform; }
 .icon-pulse { animation: iconPulse 2.8s cubic-bezier(.45, 0, .55, 1) infinite; transform-origin: center; will-change: transform; }
 .icon-tilt { animation: iconTilt 4.2s ease-in-out infinite; transform-origin: center; will-change: transform; }
-.icon-clock { animation: iconClockBreathe 7.5s ease-in-out infinite; transform-origin: center; will-change: transform; }
+.icon-clock { animation: iconClockBreathe 3.2s ease-in-out infinite; transform-origin: center; will-change: transform; }
 .clock-ticks { opacity: .48; }
 .clock-hand-hour {
   transform-box: view-box;
   transform-origin: 12px 12px;
-  animation: iconOrbit 72s linear infinite;
-  will-change: transform;
+  transform: rotate(35deg);
 }
 .clock-hand-min {
   transform-box: view-box;
   transform-origin: 12px 12px;
-  animation: iconOrbit 14s linear infinite;
-  will-change: transform;
+  transform: rotate(125deg);
 }
 @keyframes iconOrbit {
   from { transform: rotate(0deg); }
@@ -457,8 +455,8 @@ main { flex: 1 0 auto; }
   50% { transform: rotate(9deg); }
 }
 @keyframes iconClockBreathe {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.04); }
+  0%, 100% { transform: scale(1); opacity: .9; }
+  50% { transform: scale(1.13); opacity: 1; }
 }
 .brand:hover .brand-mark { transform: rotate(-12deg) scale(1.06); }
 .brand-mark { transition: transform .25s cubic-bezier(.22, 1, .36, 1); }
@@ -1294,9 +1292,13 @@ main { flex: 1 0 auto; }
 .yt-time { color: var(--white); font-size: .78rem; white-space: nowrap; padding-inline: .65rem; }
 .demo-player:fullscreen,
 .demo-player.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
   width: 100vw;
   height: 100vh;
   max-width: none;
+  margin: 0;
   padding: 0;
   border-radius: 0;
   border: 0;
@@ -2093,6 +2095,7 @@ a.kpi-link { display: block; text-decoration: none; color: inherit; }
   .demo-stage-grid { grid-template-columns: 1fr; }
 }
 .demo-pane {
+  min-width: 0;
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, .1);
   background: rgba(255, 255, 255, .035);
@@ -2177,13 +2180,27 @@ a.kpi-link { display: block; text-decoration: none; color: inherit; }
 .demo-raw-json summary { cursor: pointer; color: #9aa0a6; font-weight: 600; }
 .demo-raw-json pre {
   margin: .5rem 0 0;
-  padding: .7rem;
+  padding: .75rem .85rem;
   border-radius: 10px;
   background: rgba(0, 0, 0, .52);
   color: #bdc1c6;
-  max-height: 220px;
+  max-height: 240px;
+  max-width: 100%;
   overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   font-size: .76rem;
+  line-height: 1.48;
+}
+.demo-stage-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .6rem;
+  margin-top: 1.05rem;
+  padding-top: .95rem;
+  border-top: 1px solid rgba(255, 255, 255, .1);
 }
 
 /* ---------- Cross-Page Automated Story Mode HUD & Spotlight ---------- */

@@ -7,7 +7,7 @@ from conftest import _run
 
 def test_moo_ogm_mod97_self_test():
     res = subprocess.run(
-        [sys.executable, "easter-egg/run-moo.py", "--self-test"],
+        [sys.executable, "secret/run-moo.py", "--self-test"],
         capture_output=True,
         text=True,
         timeout=30,
@@ -18,7 +18,7 @@ def test_moo_ogm_mod97_self_test():
 
 def test_moo_ogm_cli_format_and_verify():
     gen = subprocess.run(
-        [sys.executable, "easter-egg/run-moo.py", "--ogm", "2026-0042"],
+        [sys.executable, "secret/run-moo.py", "--ogm", "2026-0042"],
         capture_output=True,
         text=True,
         timeout=15,
@@ -28,7 +28,7 @@ def test_moo_ogm_cli_format_and_verify():
     assert ref == "+++202/6000/04236+++"
 
     ok = subprocess.run(
-        [sys.executable, "easter-egg/run-moo.py", "--verify", ref],
+        [sys.executable, "secret/run-moo.py", "--verify", ref],
         capture_output=True,
         text=True,
         timeout=15,
@@ -36,7 +36,7 @@ def test_moo_ogm_cli_format_and_verify():
     assert ok.returncode == 0 and ok.stdout.strip() == "VALID"
 
     bad = subprocess.run(
-        [sys.executable, "easter-egg/run-moo.py", "--verify", "+++202/6000/04200+++"],
+        [sys.executable, "secret/run-moo.py", "--verify", "+++202/6000/04200+++"],
         capture_output=True,
         text=True,
         timeout=15,
@@ -47,7 +47,7 @@ def test_moo_ogm_cli_format_and_verify():
 def test_moo_ogm_matches_php_ogm_reference():
     for inv in ("2026-0001", "2026-0006", "2026-0042"):
         moo_out = subprocess.run(
-            [sys.executable, "easter-egg/run-moo.py", "--ogm", inv],
+            [sys.executable, "secret/run-moo.py", "--ogm", inv],
             capture_output=True,
             text=True,
             timeout=15,

@@ -15,7 +15,7 @@ It replaces manual spreadsheets, Friday bank-transfer matching, phpMyAdmin MD5 a
 | **Member Portal & Privacy** | bcrypt authentication, single-use SHA-256 password setup/reset tokens, interactive course video library (with per-course unlock upsell), printable VAT invoices with scannable **Belgian EPC SEPA QR** codes, readable HTML/JSON GDPR export, and public support form. | `site/members/`, `site/lib/qr.php`, `site/contact.php` |
 | **Role-Based Admin Panel & Live Demo Studio** | `staff` / `admin` RBAC, 5-KPI dashboard with actionable **Needs Attention** queue, searchable Orders/Members/Invoices, CSV revenue export, full Audit Log, **Friday KBC Bank CSV OGM Mod-97 Matcher**, and a dark-editorial **Live Demo Studio** with 7-chapter automated Story Mode, live Architecture Telemetry Map, and Cross-Page Frontend Tour. | `site/admin/`, `site/admin/dev.php`, `site/admin/demo-api.php`, `site/lib/kbc_matcher.php` |
 | **AI Support Triage, Kanban & MCP** | 3 isolated Hermes profiles (`triage`, `writer`, `finance`) + Groq inference backed by a strict **Read-Only JSON-RPC MCP** server (`/api/mcp.php`, zero PII, mutation refusal `-32601`), deterministic phishing/prompt-injection guardrails, and human-in-the-loop Kanban approval. | `site/api/mcp.php`, `site/admin/kanban.php`, `hermes/`, `n8n/workflows/support-triage.json` |
-| **Scheduled Ops & CI Guardrails** | Daily `08:00` renewal reminders (atomic claim lock), weekly Monday `09:00` PHP/MariaDB/n8n EOL watchdog, global `Error Trigger` alerting, MOO Mod-97 verification, and automated GitHub Actions CI. | `n8n/workflows/`, `scripts/check-versions.py`, `easter-egg/`, `.github/workflows/ci.yml` |
+| **Scheduled Ops & CI Guardrails** | Daily `08:00` renewal reminders (atomic claim lock), weekly Monday `09:00` PHP/MariaDB/n8n EOL watchdog, global `Error Trigger` alerting, MOO Mod-97 verification, and automated GitHub Actions CI. | `n8n/workflows/`, `scripts/check-versions.py`, `secret/`, `.github/workflows/ci.yml` |
 
 ---
 
@@ -71,7 +71,7 @@ bash backup.sh                                 # Dump MariaDB backup and verify 
 bash reset-demo.sh                             # Clear temporary test rows before a live demo
 python3 scripts/check-versions.py              # Check PHP, MariaDB & n8n against live EOL/releases
 python3 scripts/check-versions.py --offline    # Offline version-pin sanity check
-python3 easter-egg/run-moo.py --self-test      # Run 10-case Belgian OGM Mod-97 check in MOO
+python3 secret/run-moo.py --self-test          # Run 10-case Belgian OGM Mod-97 check in MOO
 ```
 
 ---

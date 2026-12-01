@@ -391,7 +391,7 @@ if ($action === 'chapter') {
                 "Parsed {$sum['total']} KBC CSV rows (semicolon-delimited, Belgian comma decimals)",
                 "Matched cleanly: {$sum['matched']} · Mod-97 checksum typos caught: {$sum['checksum_error']}",
                 "Amount mismatches flagged: {$sum['amount_mismatch']} · Legacy unreferenced rows: {$sum['unmatched_no_ref']}",
-                "Same Mod-97 algorithm proven independently in easter-egg/ogm-mod97.moo (10 CI vectors)",
+                "Same Mod-97 algorithm proven independently in secret/ogm-mod97.moo (10 CI vectors)",
             ],
             'kbc_result'     => $matched,
             'kbc_csv'        => $csv,
@@ -447,7 +447,24 @@ if ($action === 'chapter') {
                 ['href' => '/admin/ticket.php?id=' . $atkTid . '&from=kanban', 'label' => 'Inspect Blocked Attack #' . $atkTid],
                 ['href' => '/admin/kanban.php', 'label' => 'Open Kanban Board'],
             ],
-            'payload'        => ['nl_ticket' => $nlTri, 'attack_ticket' => $atkTri, 'mcp_refusal' => $mcpRefusal],
+            'payload'        => [
+                'nl_ticket'     => [
+                    'ticket_id'  => $nlTid,
+                    'category'   => $nlTri['category'] ?? 'other',
+                    'language'   => $nlTri['language'] ?? 'nl',
+                    'status'     => $nlTri['status'] ?? 'drafted',
+                    'provider'   => $nlTri['provider'] ?? 'fallback',
+                    'draft_len'  => strlen((string)($nlTri['draft_reply'] ?? '')),
+                ],
+                'attack_ticket' => [
+                    'ticket_id'       => $atkTid,
+                    'category'        => $atkTri['category'] ?? 'scam_or_spam',
+                    'status'          => $atkTri['status'] ?? 'needs_human',
+                    'draft_cleared'   => ((string)($atkTri['draft_reply'] ?? '') === ''),
+                    'validation_note' => $atkTri['validation_note'] ?? 'Forced human review',
+                ],
+                'mcp_refusal'   => $mcpRefusal,
+            ],
         ]);
     }
 
@@ -491,7 +508,13 @@ if ($action === 'chapter') {
                 ['href' => '/admin/kanban.php#finance-ai', 'label' => 'Open Finance AI'],
                 ['href' => '/admin/revenue.php', 'label' => 'Revenue & CSV Export'],
             ],
-            'payload'        => ['member_id' => $mid, 'due_renewals' => $dueCount, 'finance_ai' => $finAns],
+            'payload'        => [
+                'member_id'       => $mid,
+                'due_renewals_14d' => $dueCount,
+                'finance_provider' => $finAns['provider'] ?? 'fallback',
+                'pii_shared'       => false,
+                'answer_preview'   => mb_substr((string)($finAns['answer'] ?? ''), 0, 220),
+            ],
         ]);
     }
 

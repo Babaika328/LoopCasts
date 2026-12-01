@@ -28,8 +28,9 @@
 
   var csrf = studio.getAttribute('data-csrf') || '';
   var startBtn = studio.querySelector('[data-demo-play]');
-  var pauseBtn = studio.querySelector('[data-demo-pause]');
-  var nextBtn = studio.querySelector('[data-demo-next]');
+  var pauseBtns = studio.querySelectorAll('[data-demo-pause]');
+  var prevBtns = studio.querySelectorAll('[data-demo-prev]');
+  var nextBtns = studio.querySelectorAll('[data-demo-next]');
   var speedBtn = studio.querySelector('[data-demo-speed]');
   var cleanBtn = studio.querySelector('[data-demo-clean]');
   var progressFill = studio.querySelector('[data-demo-progress]');
@@ -96,14 +97,13 @@
 
   function updateControls() {
     studio.classList.toggle('is-paused', !!(autoPlaying && paused));
-    if (pauseBtn) {
-      pauseBtn.disabled = !autoPlaying;
-      pauseBtn.textContent = paused ? '\u25B6 Resume' : '\u23F8 Pause';
-      pauseBtn.classList.toggle('demo-btn-resume', !!(autoPlaying && paused));
-    }
-    if (nextBtn) {
-      nextBtn.disabled = busy;
-    }
+    Array.prototype.forEach.call(pauseBtns, function (btn) {
+      btn.disabled = !autoPlaying;
+      btn.textContent = paused ? '\u25B6 Resume' : '\u23F8 Pause';
+      btn.classList.toggle('demo-btn-resume', !!(autoPlaying && paused));
+    });
+    Array.prototype.forEach.call(nextBtns, function (btn) { btn.disabled = busy; });
+    Array.prototype.forEach.call(prevBtns, function (btn) { btn.disabled = busy; });
     if (startBtn) {
       startBtn.disabled = busy;
       startBtn.textContent = autoPlaying ? 'Restart 7-Chapter Story' : 'Run 7-Chapter Backend Story';
@@ -388,8 +388,8 @@
       runChapter(1);
     });
   }
-  if (pauseBtn) {
-    pauseBtn.addEventListener('click', function () {
+  Array.prototype.forEach.call(pauseBtns, function (btn) {
+    btn.addEventListener('click', function () {
       if (!autoPlaying) { return; }
       paused = !paused;
       if (paused) {
@@ -403,14 +403,21 @@
       }
       updateControls();
     });
-  }
-  if (nextBtn) {
-    nextBtn.addEventListener('click', function () {
+  });
+  Array.prototype.forEach.call(prevBtns, function (btn) {
+    btn.addEventListener('click', function () {
+      var prevCh = currentChapter <= 1 ? TOTAL_CHAPTERS : (currentChapter - 1);
+      paused = false;
+      runChapter(prevCh);
+    });
+  });
+  Array.prototype.forEach.call(nextBtns, function (btn) {
+    btn.addEventListener('click', function () {
       var nextCh = currentChapter >= TOTAL_CHAPTERS ? 1 : (currentChapter + 1);
       paused = false;
       runChapter(nextCh);
     });
-  }
+  });
   if (speedBtn) {
     speedBtn.addEventListener('click', function () {
       speedIdx = (speedIdx + 1) % speeds.length;

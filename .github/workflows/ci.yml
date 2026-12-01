@@ -43,7 +43,7 @@ jobs:
           "
 
       - name: MOO Belgian OGM Mod-97 self-test
-        run: python3 easter-egg/run-moo.py --self-test
+        run: python3 secret/run-moo.py --self-test
 
       - name: Repo hygiene (no committed secrets, API keys, or raw exports)
         run: |

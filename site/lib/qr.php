@@ -60,7 +60,7 @@ function render_qr_svg(string $text, string $ariaLabel = 'SEPA EPC QR code', str
     $d = implode('', $paths);
     $label = htmlspecialchars($ariaLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $cls = htmlspecialchars($cssClass, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    return '<svg class="' . $cls . '" viewBox="0 0 ' . $size . ' ' . $size . '" role="img" aria-label="' . $label . '">'
+    return '<svg xmlns="http://www.w3.org/2000/svg" class="' . $cls . '" width="148" height="148" viewBox="0 0 ' . $size . ' ' . $size . '" role="img" aria-label="' . $label . '">'
         . '<rect class="qr-bg" x="0" y="0" width="' . $size . '" height="' . $size . '"/>'
         . '<path class="qr-fg" d="' . $d . '"/>'
         . '</svg>';

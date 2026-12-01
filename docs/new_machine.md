@@ -57,7 +57,7 @@ ddev exec php cli/create-admin.php lotte@loopcasts.be "Lotte Janssens" staff "St
 ## 4. Verify everything
 ```bash
 bash check.sh                              # all 9 stack & invoice-math checks OK
-python3 easter-egg/run-moo.py --self-test  # MOO Belgian OGM Mod-97 self-test
+python3 secret/run-moo.py --self-test      # MOO Belgian OGM Mod-97 self-test
 python3 scripts/check-versions.py          # PHP, MariaDB, n8n EOL / update check
 bash test.sh --fast                        # site, DB, accounts, admin, contact, security
 bash test.sh                               # full suite including n8n + Mailpit emails

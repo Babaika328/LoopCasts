@@ -2,7 +2,7 @@
 """COW (MOO) runner for LoopCasts' Belgian structured payment reference (OGM / VCS Mod-97).
 
 Reads a 10-digit base from an invoice number (e.g. 2026-0042 -> 2026000042) as five 2-digit
-chunks and runs easter-egg/ogm-mod97.moo to compute the Belgian Mod-97 check digits (00 -> 97).
+chunks and runs secret/ogm-mod97.moo to compute the Belgian Mod-97 check digits (00 -> 97).
 """
 import re
 import sys

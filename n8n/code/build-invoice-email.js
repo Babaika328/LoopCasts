@@ -9,7 +9,7 @@ const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
 const eur = (cents) => '€ ' + (Number(cents) / 100).toFixed(2).replace('.', ',');
 const day = (d) => new Date(d).toLocaleDateString('en-GB', { timeZone: 'Europe/Brussels' });
 
-// Belgian structured payment reference (OGM/VCS Mod-97) matching ogm_reference() and easter-egg/ogm-mod97.moo
+// Belgian structured payment reference (OGM/VCS Mod-97) matching ogm_reference() and secret/ogm-mod97.moo
 function ogmRef(invoiceNumber) {
   const m = String(invoiceNumber ?? '').match(/^(\d{4})-(\d{1,6})$/);
   if (!m) return '';

@@ -33,6 +33,8 @@ echo json_encode(["payload" => $payload, "svg" => $svg, "m" => $m]);
     out = subprocess.check_output(["ddev", "exec", "php"], input=php_code, text=True)
     d = json.loads(out)
     assert "style=" not in d["svg"] and 'class="epc-qr-svg"' in d["svg"]
+    assert 'xmlns="http://www.w3.org/2000/svg"' in d["svg"]
+    assert "BE68539007547034" in d["payload"]
 
     m = d["m"]
     n = len(m)
@@ -131,17 +133,34 @@ echo json_encode(["payload" => $payload, "svg" => $svg, "m" => $m]);
     decoded = bytes(int(bitstr[12 + i * 8:20 + i * 8], 2) for i in range(clen)).decode("utf-8")
     assert mode == 4 and decoded == d["payload"]
 
-    # Also verify rendered invoice HTML on both admin and member views includes crisp CSP-safe EPC QR
+    # Also verify rendered invoice HTML on both admin and member views AND hosted checkout include crisp CSP-safe EPC QR
     order_id, cust_email = insert_order(plan="yearly")
     inv_num = db(f"CALL create_invoice({order_id}, 9995)")[-1]
     member_jar = member_for_order(order_id, cust_email)
     admin_jar = _login_dev_admin()
+    pid = scalar(f"SELECT payment_id FROM orders WHERE id = {order_id}")
     try:
         for path, jar in ((f"/admin/invoice.php?n={inv_num}", admin_jar), (f"/members/invoice.php?n={inv_num}", member_jar)):
             st, _, html = site("GET", path, jar=jar)
             assert st == 200
             assert 'class="invoice-epc-panel"' in html and 'class="epc-qr-svg"' in html
+            assert "BE68 5390 0754 7034" in html
             assert not re.search(r"\sstyle=", html)
+
+        # Verify checkout simulator renders real EPC SEPA QR to BE68 5390 0754 7034
+        chk_pid = "tr_test_qrchk01"
+        db(
+            "INSERT INTO payments (id, status, amount_cents, description, metadata, webhook_url, redirect_url) "
+            f"VALUES ('{chk_pid}', 'open', 18029, 'LoopCasts Yearly', '{{}}', 'http://n8n:5678/webhook/payment', '/order-done.php?id={chk_pid}') "
+            "ON DUPLICATE KEY UPDATE status='open'"
+        )
+        try:
+            st_c, _, chk_html = site("GET", f"/pay/checkout.php?id={chk_pid}")
+            assert st_c == 200
+            assert 'class="epc-qr-svg"' in chk_html and "BE68 5390 0754 7034" in chk_html
+            assert not re.search(r"\sstyle=", chk_html)
+        finally:
+            db(f"DELETE FROM payments WHERE id = '{chk_pid}'")
     finally:
         db(f"DELETE FROM invoices WHERE invoice_number = '{inv_num}'")
         db("DELETE FROM invoice_counters WHERE year = 9995")
@@ -171,19 +190,26 @@ def test_demo_api_rbac_csrf_kbc_matcher_and_all_7_story_chapters():
     assert "sparkle-canvas" not in dev_html
     for marker in (
         "data-demo-studio", "data-demo-tab=\"story\"", "data-demo-tab=\"kbc\"", "data-demo-tab=\"tools\"",
-        "data-demo-countdown", "class=\"epc-qr-svg\"", "data-qr-lab", "data-map-node", "data-kbc-matcher",
-        "demo-studio.js", "story-tour.js", "data-start-full-tour",
+        "data-demo-countdown", "data-demo-prev", "demo-stage-footer", "class=\"epc-qr-svg\"", "BE68 5390 0754 7034",
+        "data-qr-lab", "data-map-node", "data-kbc-matcher", "demo-studio.js", "story-tour.js", "data-start-full-tour",
     ):
         assert marker in dev_html, f"Missing {marker!r} on /admin/dev.php"
     assert not re.search(r"\sstyle=", dev_html) and "<style" not in dev_html
 
-    # Verify slower clock speed, unmistakable pause state, and virtual cursor in static assets
+    # Verify static pulsing clock, bottom footer, virtual cursor sparkle bridge, and return-on-exit
     css_txt = (ROOT / "site/style.css").read_text(encoding="utf-8")
-    assert "animation: iconOrbit 14s linear infinite" in css_txt
-    assert ".demo-studio.is-paused" in css_txt and ".tour-cursor" in css_txt
+    assert "animation: iconClockBreathe 3.2s" in css_txt
+    assert ".demo-studio.is-paused" in css_txt and ".tour-cursor" in css_txt and ".demo-stage-footer" in css_txt
+    motion_js = (ROOT / "site/motion.js").read_text(encoding="utf-8")
+    assert "loopcasts:tour-pointer" in motion_js and "loopcasts:player-fullscreen" in motion_js
     tour_js = (ROOT / "site/story-tour.js").read_text(encoding="utf-8")
-    for tok in ("tour-cursor", "moveCursorTo", "kanban_seed_triage", "/members/courses.php", "/members/profile.php", "/admin/ticket.php"):
+    for tok in (
+        "tour-cursor", "moveCursorTo", "sweepSparkles", "originUrl", "loopcasts:player-fullscreen",
+        "kanban_seed_triage", "/members/courses.php", "/members/profile.php", "/contact.php",
+        "/admin/revenue.php", "/admin/ticket.php",
+    ):
         assert tok in tour_js
+    assert (ROOT / "secret/run-moo.py").is_file() and not (ROOT / "easter-egg").exists()
 
     # Dashboard shows Launch Story Mode for admin, hidden for staff
     assert "data-start-full-tour" in site("GET", "/admin/", jar=admin_jar)[2]
