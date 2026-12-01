@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/qr.php';
 if (!function_exists('brand_mark_svg')) {
     require_once __DIR__ . '/layout.php';
 }
@@ -61,6 +62,19 @@ function render_invoice(array $r): string
     $ogm = ogm_reference((string)$r['invoice_number']);
     $issuedDate = e(date('d/m/Y', strtotime($r['issued_on'])));
     $vatBadge = $reverse ? 'VAT 0% (VAT reverse charged)' : 'Belgian VAT 21%';
+    $epcBlock = '';
+    if ($ogm !== '') {
+        $epcPayload = epc_sepa_payload((int)$r['total_cents'], $ogm);
+        $qrSvg = render_qr_svg($epcPayload, 'Belgian SEPA EPC QR for invoice ' . $r['invoice_number'] . ' (' . $ogm . ')');
+        $epcBlock = '<div class="invoice-epc-panel">'
+            . '<div class="invoice-epc-qr">' . $qrSvg . '</div>'
+            . '<div class="invoice-epc-info">'
+            . '<span class="invoice-box-label">Belgian SEPA EPC QR &middot; Bank transfer / audit verification</span>'
+            . '<p class="invoice-epc-desc">Scan with any Belgian banking app (KBC, Belfius, ING, Payconiq) to verify IBAN, exact EUR total, and Mod-97 structured reference. Already settled online.</p>'
+            . '<p class="invoice-epc-meta mono">IBAN BE68 5390 0754 7034 &middot; BIC KREDBEBB &middot; ' . e($ogm) . '</p>'
+            . '</div>'
+            . '</div>';
+    }
 
     return '<article class="invoice invoice-pro">'
         . '<div class="invoice-spectrum" aria-hidden="true">'
@@ -92,6 +106,7 @@ function render_invoice(array $r): string
         . '<tr><td>' . e($lines[$r['plan']] ?? 'LoopCasts') . '</td><td class="num">' . e(eur_be((int)$r['amount_excl_cents'])) . '</td></tr>'
         . '<tr><td>' . ($reverse ? 'VAT 0% (VAT reverse charged)' : 'VAT 21%') . '</td><td class="num">' . e(eur_be((int)$r['vat_cents'])) . '</td></tr>'
         . '<tr class="total"><td>Total (incl. VAT)</td><td class="num">' . e(eur_be((int)$r['total_cents'])) . '</td></tr></tbody></table>'
+        . $epcBlock
         . '<div class="invoice-foot-bar">'
         . '<p class="invoice-foot sub">Paid online &middot; No further payment required. Thank you for learning with LoopCasts! Archived for 7 years under Belgian accounting law.</p>'
         . '<p class="invoice-bank mono">IBAN BE68 5390 0754 7034 &middot; RPR Gent</p>'

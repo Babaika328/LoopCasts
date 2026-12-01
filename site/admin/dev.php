@@ -541,6 +541,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->exec("DELETE FROM tickets WHERE from_email LIKE '%@demo.test' OR from_email LIKE '%@scam.invalid'");
         $pdo->exec("DELETE FROM members WHERE email LIKE '%@demo.test' OR email LIKE '%@scam.invalid'");
         $pdo->exec("UPDATE invoice_counters c SET c.last_number = (SELECT COALESCE(MAX(CAST(SUBSTRING(invoice_number, 6) AS UNSIGNED)), 0) FROM invoices WHERE invoice_number LIKE CONCAT(c.year, '-%'))");
+        $mpList = @file_get_contents('http://localhost:8025/api/v1/messages?limit=250', false, stream_context_create(['http' => ['timeout' => 2, 'ignore_errors' => true]]));
+        $mpDecoded = json_decode((string)$mpList, true);
+        $idsToDelete = [];
+        if (is_array($mpDecoded['messages'] ?? null)) {
+            foreach ($mpDecoded['messages'] as $msg) {
+                foreach ((array)($msg['To'] ?? []) as $rcpt) {
+                    $addr = strtolower((string)($rcpt['Address'] ?? ''));
+                    if (str_ends_with($addr, '@demo.test') || str_ends_with($addr, '@scam.invalid')) {
+                        if (!empty($msg['ID'])) {
+                            $idsToDelete[] = (string)$msg['ID'];
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        if ($idsToDelete) {
+            @file_get_contents('http://localhost:8025/api/v1/messages', false, stream_context_create([
+                'http' => [
+                    'method'        => 'DELETE',
+                    'header'        => "Content-Type: application/json\r\n",
+                    'content'       => json_encode(['IDs' => $idsToDelete]),
+                    'timeout'       => 2,
+                    'ignore_errors' => true,
+                ],
+            ]));
+        }
         audit('dev_lab_cleanup', 'demo_data', 'Cleaned @demo.test and @scam.invalid rows');
         $notice = 'Cleaned all synthetic @demo.test and @scam.invalid test rows cleanly (real & seeded 1/2/3 accounts untouched).';
     } else {
@@ -555,31 +582,159 @@ $stats = [
                  + (int)$pdo->query("SELECT COUNT(*) FROM members WHERE email LIKE '%@demo.test'")->fetchColumn(),
 ];
 
-admin_page_start('Demo & Test Lab', $actor, 'dev');
+admin_page_start('Live Demo Studio & Lab', $actor, 'dev');
 ?>
 <?php if ($returnHref): ?>
   <p class="back-row"><a class="btn btn-quiet btn-sm" href="<?= e($returnHref) ?>">&larr; Back to <?= e($returnLabel) ?></a></p>
 <?php endif; ?>
 
-<div class="card">
-  <div class="split-head">
+<section class="demo-studio" id="demo-studio" data-demo-studio data-csrf="<?= e(csrf_token()) ?>">
+  <canvas class="sparkle-canvas sparkle-subtle" data-theme="dark" aria-hidden="true"></canvas>
+
+  <div class="demo-studio-head">
     <div>
-      <h1 class="h1-small">Admin Demo &amp; Automation Lab</h1>
-      <p class="sub">One-click end-to-end tests with live step-by-step pipeline tracing across payments, webhooks, Belgian VAT/OGM, renewals, MCP security, and AI guardrails.</p>
+      <span class="demo-kicker"><span class="demo-kicker-dot" aria-hidden="true"></span> Automated Presentation Engine</span>
+      <h1 class="h1-small">LoopCasts Live Demo Studio</h1>
+      <p class="sub">Run the entire business &amp; AI automation stack automatically with real MariaDB transactions, real n8n webhooks, Belgian EPC SEPA QR codes, KBC CSV Mod-97 reconciliation, and live MCP/AI security telemetry.</p>
     </div>
     <div class="actions">
-      <a class="btn btn-quiet btn-sm" href="https://loopcasts.ddev.site:8026" target="_blank" rel="noopener">Open Mailpit</a>
-      <a class="btn btn-quiet btn-sm" href="http://localhost:5678" target="_blank" rel="noopener">Open n8n</a>
-      <a class="btn btn-quiet btn-sm" href="http://127.0.0.1:9119" target="_blank" rel="noopener">Hermes Dashboard</a>
+      <a class="btn btn-dark-ghost btn-sm" href="https://loopcasts.ddev.site:8026" target="_blank" rel="noopener">Mailpit</a>
+      <a class="btn btn-dark-ghost btn-sm" href="http://localhost:5678" target="_blank" rel="noopener">n8n</a>
+      <a class="btn btn-dark-ghost btn-sm" href="http://127.0.0.1:9119" target="_blank" rel="noopener">Hermes</a>
     </div>
   </div>
 
-  <div class="profile-strip">
-    <span class="badge badge-dark">Admin: 1/1</span>
-    <span class="badge badge-info">Member: 2/2</span>
-    <span class="badge badge-neutral">Staff: 3/3</span>
-    <span class="badge badge-ok">Orders: <?= $stats['orders'] ?> &middot; Invoices: <?= $stats['invoices'] ?></span>
-    <span class="badge badge-warn">Demo test rows: <?= $stats['demo_rows'] ?></span>
+  <div class="demo-studio-controls">
+    <button class="btn btn-white btn-sm" type="button" data-demo-play>Start 7-Chapter Story Mode</button>
+    <button class="btn btn-dark-ghost btn-sm" type="button" data-start-full-tour>&#9654; Start Cross-Page Frontend Tour</button>
+    <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-pause disabled>Pause</button>
+    <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-next>Next &rarr;</button>
+    <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-speed>1x pace</button>
+    <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-clean>Clean Demo Data</button>
+    <span class="badge badge-ok" data-demo-status>Ready · Live telemetry active</span>
+  </div>
+
+  <div class="demo-studio-progress" aria-hidden="true">
+    <span class="demo-studio-progress-fill" data-demo-progress></span>
+  </div>
+
+  <div class="demo-telemetry-map" aria-label="Live architecture telemetry map">
+    <div class="demo-map-caption">
+      <span><strong>Live Architecture Telemetry Map</strong> &middot; Click any node to test that layer directly</span>
+      <span class="mono" data-stage-ms>— ms</span>
+    </div>
+    <svg class="demo-map-svg" viewBox="0 0 700 68" preserveAspectRatio="none" aria-hidden="true">
+      <path class="demo-edge" data-map-edge="browser->pay_api" d="M 50 56 C 50 18, 150 18, 150 56"/>
+      <path class="demo-edge" data-map-edge="pay_api->n8n" d="M 150 56 C 150 16, 250 16, 250 56"/>
+      <path class="demo-edge demo-edge-ok" data-map-edge="n8n->pay_api" d="M 250 56 C 250 30, 150 30, 150 56"/>
+      <path class="demo-edge demo-edge-ok" data-map-edge="n8n->db" d="M 250 56 C 250 18, 350 18, 350 56"/>
+      <path class="demo-edge demo-edge-ok" data-map-edge="n8n->mailpit" d="M 250 56 C 250 6, 450 6, 450 56"/>
+      <path class="demo-edge demo-edge-ai" data-map-edge="n8n->mcp" d="M 250 56 C 250 4, 550 4, 550 56"/>
+      <path class="demo-edge demo-edge-ai" data-map-edge="mcp->db" d="M 550 56 C 550 22, 350 22, 350 56"/>
+      <path class="demo-edge demo-edge-ai" data-map-edge="n8n->ai" d="M 250 56 C 250 2, 650 2, 650 56"/>
+      <path class="demo-edge demo-edge-ai" data-map-edge="ai->mcp" d="M 650 56 C 650 20, 550 20, 550 56"/>
+    </svg>
+    <div class="demo-nodes">
+      <button class="demo-node" type="button" data-map-node="browser">
+        <span class="demo-node-top"><span>Browser / UI</span><span class="demo-node-dot"></span></span>
+        <span class="demo-node-stat mono" data-node-stat>PHP 8.3</span>
+      </button>
+      <button class="demo-node" type="button" data-map-node="pay_api">
+        <span class="demo-node-top"><span>Payment API</span><span class="demo-node-dot"></span></span>
+        <span class="demo-node-stat mono" data-node-stat>Bearer Auth</span>
+      </button>
+      <button class="demo-node" type="button" data-map-node="n8n">
+        <span class="demo-node-top"><span>n8n Engine</span><span class="demo-node-dot"></span></span>
+        <span class="demo-node-stat mono" data-node-stat>5 Workflows</span>
+      </button>
+      <button class="demo-node" type="button" data-map-node="db">
+        <span class="demo-node-top"><span>MariaDB</span><span class="demo-node-dot"></span></span>
+        <span class="demo-node-stat mono" data-node-stat>ACID Locks</span>
+      </button>
+      <button class="demo-node" type="button" data-map-node="mailpit">
+        <span class="demo-node-top"><span>Mailpit SMTP</span><span class="demo-node-dot"></span></span>
+        <span class="demo-node-stat mono" data-node-stat>Local Inbox</span>
+      </button>
+      <button class="demo-node" type="button" data-map-node="mcp">
+        <span class="demo-node-top"><span>Read-Only MCP</span><span class="demo-node-dot"></span></span>
+        <span class="demo-node-stat mono" data-node-stat>3 Tools · 0 PII</span>
+      </button>
+      <button class="demo-node" type="button" data-map-node="ai">
+        <span class="demo-node-top"><span>Hermes / Groq</span><span class="demo-node-dot"></span></span>
+        <span class="demo-node-stat mono" data-node-stat>3 Profiles</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="demo-chapters" role="tablist" aria-label="7 live presentation chapters">
+    <button class="demo-ch-btn" type="button" data-demo-chapter="1"><span class="demo-ch-num">Chapter 01</span><span class="demo-ch-title">Architecture &amp; Health</span></button>
+    <button class="demo-ch-btn" type="button" data-demo-chapter="2"><span class="demo-ch-num">Chapter 02</span><span class="demo-ch-title">EU B2B 0% Reverse VAT</span></button>
+    <button class="demo-ch-btn" type="button" data-demo-chapter="3"><span class="demo-ch-num">Chapter 03</span><span class="demo-ch-title">BE 21% Invoice + EPC QR</span></button>
+    <button class="demo-ch-btn" type="button" data-demo-chapter="4"><span class="demo-ch-num">Chapter 04</span><span class="demo-ch-title">Idempotency &amp; Fail Guard</span></button>
+    <button class="demo-ch-btn" type="button" data-demo-chapter="5"><span class="demo-ch-num">Chapter 05</span><span class="demo-ch-title">KBC Bank CSV Matcher</span></button>
+    <button class="demo-ch-btn" type="button" data-demo-chapter="6"><span class="demo-ch-num">Chapter 06</span><span class="demo-ch-title">AI Guardrails &amp; MCP -32601</span></button>
+    <button class="demo-ch-btn" type="button" data-demo-chapter="7"><span class="demo-ch-num">Chapter 07</span><span class="demo-ch-title">Renewals &amp; Finance AI</span></button>
+  </div>
+
+  <div class="demo-stage-grid">
+    <div class="demo-pane">
+      <span class="demo-pane-label">Frontend &amp; Business Impact</span>
+      <h2 data-stage-title>Initializing live architecture telemetry...</h2>
+      <p class="sub" data-stage-sub>Press "Start 7-Chapter Story Mode" to watch every subsystem run automatically, or "Start Cross-Page Frontend Tour" to walk the actual website end-to-end.</p>
+      <p class="demo-story-copy" data-stage-story></p>
+      <div data-stage-media></div>
+      <div class="actions" data-stage-links></div>
+    </div>
+    <div class="demo-pane">
+      <span class="demo-pane-label">Live Backend Telemetry &amp; Execution Trace</span>
+      <ul class="demo-terminal-log" data-stage-log>
+        <li>[01] Waiting for live telemetry probe...</li>
+      </ul>
+      <details class="demo-raw-json">
+        <summary>Inspect raw backend JSON payload</summary>
+        <pre class="mono" data-stage-raw>{}</pre>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="card" id="kbc-matcher" data-kbc-matcher>
+  <div class="split-head">
+    <div>
+      <h2>Friday KBC Bank Statement CSV Matcher (Belgian Mod-97 OGM)</h2>
+      <p class="sub">Demonstrates how LoopCasts eliminates 66% unmatched KBC bank transfers: auto-matches valid <code>+++OGM+++</code> invoices, catches 1-digit typos mathematically via Modulo-97, and flags short payments or unreferenced transfers.</p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-sm" type="button" data-kbc-simulate>Simulate Friday KBC CSV</button>
+      <button class="btn btn-quiet btn-sm" type="button" data-kbc-run>Match CSV against MariaDB</button>
+    </div>
+  </div>
+  <div class="form">
+    <div class="field">
+      <label for="kbc-file">Optional: upload your own KBC CSV (<code>date;counterparty;iban;amount_eur;reference</code>)</label>
+      <input id="kbc-file" type="file" accept=".csv,text/csv" data-kbc-file>
+    </div>
+    <div class="field">
+      <label for="kbc-csv">Bank statement CSV lines</label>
+      <textarea id="kbc-csv" rows="4" class="mono" data-kbc-csv placeholder="Click 'Simulate Friday KBC CSV' to generate live rows from MariaDB invoices, or paste/upload your own CSV..."></textarea>
+    </div>
+  </div>
+  <div class="stack-top-sm" data-kbc-output aria-live="polite"></div>
+</section>
+
+<div class="card">
+  <div class="split-head">
+    <div>
+      <h2>Individual Manual Test Controls</h2>
+      <p class="sub">Run any single payment, renewal, MCP, AI guardrail, or OGM Mod-97 action directly with step-by-step trace cards.</p>
+    </div>
+    <div class="profile-strip">
+      <span class="badge badge-dark">Admin: 1/1</span>
+      <span class="badge badge-info">Member: 2/2</span>
+      <span class="badge badge-neutral">Staff: 3/3</span>
+      <span class="badge badge-ok">Orders: <?= $stats['orders'] ?> &middot; Invoices: <?= $stats['invoices'] ?></span>
+      <span class="badge badge-warn">Demo test rows: <?= $stats['demo_rows'] ?></span>
+    </div>
   </div>
 
   <?php if ($notice): ?><p class="notice"><?= e($notice) ?></p><?php endif; ?>
@@ -685,4 +840,5 @@ admin_page_start('Demo & Test Lab', $actor, 'dev');
     </form>
   </section>
 </div>
+<script src="/demo-studio.js" defer></script>
 <?php page_end();

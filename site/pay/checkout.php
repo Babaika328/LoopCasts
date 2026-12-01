@@ -167,5 +167,6 @@ $demoOgm = '+++' . substr($num10, 0, 3) . '/' . substr($num10, 3, 4) . '/' . sub
     </div>
   </main>
   <script src="/motion.js" defer></script>
+  <script src="/story-tour.js" defer></script>
 </body>
 </html>

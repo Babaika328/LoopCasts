@@ -19,5 +19,6 @@ if (!$me) {
 echo json_encode([
     'logged_in' => true,
     'staff'     => in_array($me['role'] ?? 'member', ['staff', 'admin'], true),
+    'admin'     => ($me['role'] ?? 'member') === 'admin' && getenv('APP_ENV') !== 'production',
     'csrf'      => csrf_token(),
 ]);

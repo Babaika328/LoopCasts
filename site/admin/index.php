@@ -75,8 +75,18 @@ $recentTickets = $pdo->query(
 
 admin_page_start('Dashboard', $actor, 'dashboard');
 ?>
-<h1 class="h1-small">Dashboard</h1>
-<p class="sub">Subscriptions, orders, revenue, the support queue and anything that needs attention.</p>
+<div class="split-head">
+  <div>
+    <h1 class="h1-small">Dashboard</h1>
+    <p class="sub">Subscriptions, orders, revenue, the support queue and anything that needs attention.</p>
+  </div>
+  <?php if ($actor['role'] === 'admin' && getenv('APP_ENV') !== 'production'): ?>
+    <div class="actions">
+      <button class="btn btn-sm" type="button" data-start-full-tour>&#9654; Launch Story Mode</button>
+      <a class="btn btn-quiet btn-sm" href="/admin/dev.php">Live Demo Studio &rarr;</a>
+    </div>
+  <?php endif; ?>
+</div>
 
 <?php if ($notice): ?><p class="notice"><?= e($notice) ?></p><?php endif; ?>
 <?php if ($error): ?><p class="notice notice-error" role="alert"><?= e($error) ?></p><?php endif; ?>
