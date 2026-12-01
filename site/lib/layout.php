@@ -15,7 +15,7 @@ function brand_mark_svg(string $gradId = 'lc-grad-nav'): string
         . '</svg>';
 }
 
-// One header for every PHP page, matching the Google Antigravity layout:
+// One shared header for every PHP page, matching the minimalist editorial layout:
 // logo on the left, clean nav links next to it, and small pill actions on the right.
 // $active marks: 'courses', 'how', 'pricing', 'support', 'account', 'admin', or 'login'.
 function page_start(string $title, bool $noCache = false, string $width = 'narrow', string $active = ''): void

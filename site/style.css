@@ -78,7 +78,8 @@ body {
   }
   .scroll-progress-bar { opacity: 0; }
   .scroll-spin, .scroll-spin-rev,
-  .icon-orbit, .icon-float, .icon-pulse, .icon-tilt { transform: none !important; animation: none !important; }
+  .icon-orbit, .icon-float, .icon-pulse, .icon-tilt, .icon-loop-spin, .icon-clock,
+  .clock-hand-hour, .clock-hand-min { transform: none !important; animation: none !important; }
   .pay-status-card.is-done .pay-check-svg path { stroke-dashoffset: 0 !important; }
 }
 
@@ -387,13 +388,13 @@ main { flex: 1 0 auto; }
 .kicker {
   display: inline-flex;
   align-items: center;
-  gap: .45rem;
-  font-size: .8rem;
+  gap: .52rem;
+  font-size: .82rem;
   font-weight: 650;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: .06em;
-  margin-bottom: .6rem;
+  margin-bottom: .65rem;
 }
 .dot-g, .dot-b, .dot-r, .dot-y, .dot-p, .dot-o { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
 .dot-g { background: var(--c-green); }
@@ -402,7 +403,7 @@ main { flex: 1 0 auto; }
 .dot-y { background: var(--c-yellow); }
 .dot-p { background: var(--c-purple); }
 .dot-o { background: var(--c-orange); }
-.theme-icon { width: 15px; height: 15px; flex-shrink: 0; }
+.theme-icon { width: 21px; height: 21px; flex-shrink: 0; overflow: visible; }
 .ico-g { color: var(--c-green); }
 .ico-p { color: var(--c-purple); }
 .ico-y { color: var(--c-yellow-dark); }
@@ -415,25 +416,49 @@ main { flex: 1 0 auto; }
   transform: rotate(calc(var(--page-scroll, 0) * -420deg));
   will-change: transform;
 }
-.icon-orbit { animation: iconOrbit 18s linear infinite; transform-origin: center; }
-.icon-float { animation: iconFloat 4.2s ease-in-out infinite; transform-origin: center; }
-.icon-pulse { animation: iconPulse 3.6s ease-in-out infinite; transform-origin: center; }
-.icon-tilt { animation: iconTilt 4.8s ease-in-out infinite; transform-origin: center; }
+.icon-orbit { animation: iconOrbit 8.5s linear infinite; transform-origin: center; will-change: transform; }
+.icon-loop-spin { animation: iconLoopSpin 5.4s cubic-bezier(.65, 0, .35, 1) infinite; transform-origin: center; will-change: transform; }
+.icon-float { animation: iconFloat 3.6s ease-in-out infinite; transform-origin: center; will-change: transform; }
+.icon-pulse { animation: iconPulse 2.8s cubic-bezier(.45, 0, .55, 1) infinite; transform-origin: center; will-change: transform; }
+.icon-tilt { animation: iconTilt 4.2s ease-in-out infinite; transform-origin: center; will-change: transform; }
+.icon-clock { animation: iconClockBreathe 4.6s ease-in-out infinite; transform-origin: center; will-change: transform; }
+.clock-ticks { opacity: .45; }
+.clock-hand-hour {
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+  animation: iconOrbit 24s linear infinite;
+  will-change: transform;
+}
+.clock-hand-min {
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+  animation: iconOrbit 4.2s linear infinite;
+  will-change: transform;
+}
 @keyframes iconOrbit {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
+@keyframes iconLoopSpin {
+  0%, 16% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(195deg) scale(1.08); }
+  84%, 100% { transform: rotate(360deg) scale(1); }
+}
 @keyframes iconFloat {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-2.5px); }
+  50% { transform: translateY(-3.5px); }
 }
 @keyframes iconPulse {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.13); opacity: .82; }
+  0%, 100% { transform: scale(.92) rotate(-6deg); opacity: .88; }
+  50% { transform: scale(1.22) rotate(12deg); opacity: 1; }
 }
 @keyframes iconTilt {
-  0%, 100% { transform: rotate(-7deg); }
-  50% { transform: rotate(7deg); }
+  0%, 100% { transform: rotate(-9deg); }
+  50% { transform: rotate(9deg); }
+}
+@keyframes iconClockBreathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
 }
 .brand:hover .brand-mark { transform: rotate(-12deg) scale(1.06); }
 .brand-mark { transition: transform .25s cubic-bezier(.22, 1, .36, 1); }

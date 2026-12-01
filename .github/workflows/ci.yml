@@ -27,8 +27,11 @@ jobs:
       - name: PHP syntax check (site + cli)
         run: find site cli -name '*.php' -print0 | xargs -0 -n1 php -l
 
-      - name: Check n8n JavaScript nodes
-        run: node --check n8n/code/*.js
+      - name: Check JavaScript files (site + n8n)
+        run: |
+          for f in site/*.js n8n/code/*.js; do
+            node --check "$f"
+          done
 
       - name: Validate JSON files
         run: |
@@ -42,10 +45,14 @@ jobs:
       - name: MOO Belgian OGM Mod-97 self-test
         run: python3 easter-egg/run-moo.py --self-test
 
-      - name: Repo hygiene (no committed secrets or raw exports)
+      - name: Repo hygiene (no committed secrets, API keys, or raw exports)
         run: |
           if git ls-files | grep -E '(^|/)\.env$|paswoorden|KBC export|users table export.*\.sql$'; then
             echo "Forbidden secret or raw export tracked in git!"
+            exit 1
+          fi
+          if git grep -nE 'gsk_[A-Za-z0-9]{12,}' -- ':!tests/'; then
+            echo "Hardcoded Groq API key detected in tracked files!"
             exit 1
           fi
           echo "Repo hygiene OK."

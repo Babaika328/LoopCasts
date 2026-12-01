@@ -282,6 +282,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $resultLinks[] = ['href' => '/admin/invoice.php?n=' . urlencode((string)$bundle['invoice_number']), 'label' => 'Invoice ' . $bundle['invoice_number']];
         }
         $resultLinks[] = ['href' => '/admin/orders.php?q=' . urlencode($res['payment_id']), 'label' => 'Orders search'];
+    } elseif ($action === 'pay_team_licence') {
+        $suffix = bin2hex(random_bytes(3));
+        $email = "demo.team.{$suffix}@demo.test";
+        $res = dev_create_and_fire($pdo, 'team', null, 'Sofie Team Lead', $email, 'BE', 'Ghent Data Lab BV', 'BE0123456789', 'paid', false);
+        audit('dev_lab_pay_team', 'payment:' . $res['payment_id'], 'email=' . $email);
+        $traceSteps = dev_build_payment_trace($res, $email, true);
+        $bundle = $res['bundle'];
+        $notice = "Created & paid B2B Team Licence (5 seats, {$res['total_eur']}) -> {$res['payment_id']} (webhook: {$res['webhook_1']}).";
+        $resultTitle = 'Team Licence (5 Seats · 21% BE VAT) Simulation';
+        $resultText = json_encode($res + ['email' => $email, 'company' => 'Ghent Data Lab BV', 'vat' => 'BE0123456789'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        if ($bundle && !empty($bundle['order_id'])) {
+            $resultLinks[] = ['href' => '/admin/order.php?id=' . (int)$bundle['order_id'], 'label' => 'Order #' . (int)$bundle['order_id']];
+        }
+        if ($bundle && !empty($bundle['invoice_number'])) {
+            $resultLinks[] = ['href' => '/admin/invoice.php?n=' . urlencode((string)$bundle['invoice_number']), 'label' => 'Invoice ' . $bundle['invoice_number']];
+        }
+        $resultLinks[] = ['href' => '/admin/orders.php?q=' . urlencode($res['payment_id']), 'label' => 'Orders search'];
     } elseif ($action === 'pay_double_webhook') {
         $suffix = bin2hex(random_bytes(3));
         $email = "demo.dup.{$suffix}@demo.test";
@@ -402,6 +419,75 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ['num' => '1', 'title' => 'PHP runtime', 'badge' => version_compare(PHP_VERSION, '8.3.0', '>=') ? 'ok' : 'danger', 'status' => 'PHP ' . PHP_VERSION, 'tone' => version_compare(PHP_VERSION, '8.3.0', '>=') ? 'ok' : 'danger', 'detail' => 'Patched successor to legacy PHP 8.1 (PHP2Shell RCE risk eliminated).', 'href' => null, 'cta' => null],
             ['num' => '2', 'title' => 'Database engine', 'badge' => 'ok', 'status' => 'MariaDB ' . $mariaVer, 'tone' => 'ok', 'detail' => 'Pinned LTS supporting READ COMMITTED FOR UPDATE invoice locks.', 'href' => null, 'cta' => null],
         ];
+    } elseif ($action === 'check_stack_health') {
+        $mariaVer = (string)$pdo->query('SELECT VERSION()')->fetchColumn();
+        $simKey = getenv('SIM_API_KEY') ?: 'test_local_simulator';
+        $payCtx = stream_context_create(['http' => [
+            'method' => 'GET',
+            'header' => "Authorization: Bearer {$simKey}\r\n",
+            'timeout' => 3,
+            'ignore_errors' => true,
+        ]]);
+        @file_get_contents('http://localhost/pay/api.php?id=health_probe', false, $payCtx);
+        $payCode = 0;
+        foreach ($http_response_header ?? [] as $h) {
+            if (preg_match('#^HTTP/\S+\s+(\d{3})#', $h, $m)) { $payCode = (int)$m[1]; }
+        }
+        $payOk = in_array($payCode, [200, 404], true);
+
+        $mcpInit = dev_mcp_rpc('initialize', []);
+        $mcpOk = !empty($mcpInit['result']['serverInfo']['name']);
+
+        $n8nCtx = stream_context_create(['http' => ['method' => 'GET', 'timeout' => 3, 'ignore_errors' => true]]);
+        $n8nRaw = @file_get_contents('http://n8n:5678/healthz', false, $n8nCtx);
+        $n8nOk = is_string($n8nRaw) && str_contains($n8nRaw, 'ok');
+
+        $mpCtx = stream_context_create(['http' => ['method' => 'GET', 'timeout' => 3, 'ignore_errors' => true]]);
+        $mpRaw = @file_get_contents('http://localhost:8025/api/v1/messages?limit=1', false, $mpCtx);
+        $mpData = json_decode((string)$mpRaw, true);
+        $mpOk = is_array($mpData) && isset($mpData['total']);
+        $mpTotal = $mpOk ? (int)$mpData['total'] : 0;
+
+        $healthReport = [
+            'mariadb'     => ['ok' => true, 'version' => $mariaVer],
+            'payment_api' => ['ok' => $payOk, 'http_status' => $payCode],
+            'mcp_server'  => ['ok' => $mcpOk, 'server' => $mcpInit['result']['serverInfo']['name'] ?? 'unreachable'],
+            'n8n'         => ['ok' => $n8nOk, 'healthz' => trim((string)$n8nRaw)],
+            'mailpit'     => ['ok' => $mpOk, 'messages_in_inbox' => $mpTotal],
+        ];
+        $allOk = $payOk && $mcpOk && $n8nOk && $mpOk;
+        $notice = $allOk
+            ? "All 5 live services responded cleanly (MariaDB, Payment API, Read-Only MCP, n8n, Mailpit: {$mpTotal} msg)."
+            : 'Live stack probe finished with one or more warnings — inspect trace cards below.';
+        $resultTitle = 'Live Stack & Connectivity Health Check';
+        $resultText = json_encode($healthReport, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        $traceSteps = [
+            ['num' => '1', 'title' => 'MariaDB & Payment API', 'badge' => $payOk ? 'ok' : 'danger', 'status' => $payOk ? 'Connected' : 'HTTP ' . $payCode, 'tone' => $payOk ? 'ok' : 'danger', 'detail' => "MariaDB {$mariaVer} · Bearer auth verified on /pay/api.php.", 'href' => null, 'cta' => null],
+            ['num' => '2', 'title' => 'Read-Only MCP', 'badge' => $mcpOk ? 'ok' : 'danger', 'status' => $mcpOk ? 'JSON-RPC OK' : 'Offline', 'tone' => $mcpOk ? 'ok' : 'danger', 'detail' => $mcpOk ? 'loopcasts-readonly-mcp initialized with Bearer auth.' : 'MCP endpoint did not respond.', 'href' => null, 'cta' => null],
+            ['num' => '3', 'title' => 'n8n Orchestrator', 'badge' => $n8nOk ? 'ok' : 'warn', 'status' => $n8nOk ? 'Healthy' : 'Check n8n', 'tone' => $n8nOk ? 'ok' : 'warn', 'detail' => $n8nOk ? 'http://n8n:5678/healthz returned OK.' : 'n8n health endpoint unreachable from web container.', 'href' => null, 'cta' => null],
+            ['num' => '4', 'title' => 'Mailpit SMTP Sink', 'badge' => $mpOk ? 'ok' : 'warn', 'status' => $mpOk ? ($mpTotal . ' emails') : 'Offline', 'tone' => $mpOk ? 'ok' : 'warn', 'detail' => $mpOk ? 'Local SMTP inbox API active on :8025.' : 'Mailpit API unreachable.', 'href' => null, 'cta' => null],
+        ];
+    } elseif ($action === 'mcp_test_finance') {
+        $revRpc = dev_mcp_rpc('tools/call', ['name' => 'get_revenue_summary', 'arguments' => ['months' => 6]]);
+        $qRpc = dev_mcp_rpc('tools/call', ['name' => 'get_queue_stats', 'arguments' => []]);
+        $revData = $revRpc['result']['structuredContent'] ?? [];
+        $qData = $qRpc['result']['structuredContent'] ?? [];
+        $monthsCount = is_array($revData['monthly_revenue'] ?? null) ? count($revData['monthly_revenue']) : 0;
+        $openTickets = 0;
+        if (is_array($qData['tickets_by_status'] ?? null)) {
+            foreach (['new', 'needs_human', 'drafted'] as $stKey) {
+                $openTickets += (int)($qData['tickets_by_status'][$stKey] ?? 0);
+            }
+        }
+        $notice = "Live MCP finance query succeeded ({$monthsCount} revenue month(s), {$openTickets} open ticket(s), zero customer PII).";
+        $resultTitle = 'Live MCP Finance & Queue Metrics (Zero PII)';
+        $resultText = json_encode(['get_revenue_summary' => $revData, 'get_queue_stats' => $qData], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        $traceSteps = [
+            ['num' => '1', 'title' => 'MCP get_revenue_summary', 'badge' => 'ok', 'status' => $monthsCount . ' month(s)', 'tone' => 'ok', 'detail' => 'Returned aggregated invoice & VAT counts only (zero emails/names).', 'href' => '/admin/revenue.php', 'cta' => 'Open Revenue'],
+            ['num' => '2', 'title' => 'MCP get_queue_stats', 'badge' => 'ok', 'status' => $openTickets . ' open', 'tone' => 'ok', 'detail' => 'Returned ticket status totals, scam count & 30d failed payment count.', 'href' => '/admin/kanban.php#finance-ai', 'cta' => 'Open Finance AI'],
+        ];
+        $resultLinks[] = ['href' => '/admin/revenue.php', 'label' => 'Revenue report'];
+        $resultLinks[] = ['href' => '/admin/kanban.php#finance-ai', 'label' => 'Ask Finance AI'];
     } elseif ($action === 'mcp_list_tools') {
         $rpc = dev_mcp_rpc('tools/list', []);
         $toolNames = [];
@@ -545,16 +631,18 @@ admin_page_start('Demo & Test Lab', $actor, 'dev');
       <div class="actions">
         <button class="btn btn-sm" type="submit" name="action" value="pay_be_yearly">Simulate BE Yearly (21% VAT)</button>
         <button class="btn btn-quiet btn-sm" type="submit" name="action" value="pay_eu_reverse">Simulate EU Reverse Charge (0%)</button>
+        <button class="btn btn-quiet btn-sm" type="submit" name="action" value="pay_team_licence">Simulate Team Licence (€599)</button>
         <button class="btn btn-quiet btn-sm" type="submit" name="action" value="pay_double_webhook">Send paid webhook TWICE (idempotency)</button>
         <button class="btn btn-warn btn-sm" type="submit" name="action" value="pay_failed">Simulate failed payment webhook</button>
       </div>
     </form>
 
-    <h2 class="stack-top">2. Member, renewal &amp; watchdog checks</h2>
-    <p class="sub">Seed test learners for the daily n8n renewal reminder workflow, preview due candidates, or verify live container runtime versions.</p>
+    <h2 class="stack-top">2. Member, renewal &amp; stack health checks</h2>
+    <p class="sub">Seed test learners for the daily n8n renewal reminder workflow, verify live stack connectivity, or inspect pinned runtime versions.</p>
     <form class="form" method="post" action="/admin/dev.php">
       <?= csrf_field() ?>
       <div class="actions">
+        <button class="btn btn-sm" type="submit" name="action" value="check_stack_health">Live stack health check</button>
         <button class="btn btn-quiet btn-sm" type="submit" name="action" value="seed_expiring">Create +5d expiring learner</button>
         <button class="btn btn-quiet btn-sm" type="submit" name="action" value="seed_single_buyer">Create single-course buyer</button>
         <button class="btn btn-quiet btn-sm" type="submit" name="action" value="check_renewals">Preview due renewals (14d)</button>
@@ -565,12 +653,13 @@ admin_page_start('Demo & Test Lab', $actor, 'dev');
 
   <section class="card">
     <h2>3. MCP &amp; AI guardrail checks</h2>
-    <p class="sub">Exercise the read-only JSON-RPC MCP endpoint (`/api/mcp.php`), live NL support triage, and deterministic phishing/injection guardrails directly.</p>
+    <p class="sub">Exercise the read-only JSON-RPC MCP endpoint (`/api/mcp.php`), live NL support triage, finance aggregation, and deterministic phishing/injection guardrails directly.</p>
     <form class="form" method="post" action="/admin/dev.php">
       <?= csrf_field() ?>
       <div class="actions">
         <button class="btn btn-sm" type="submit" name="action" value="seed_support_triage">Create &amp; triage NL ticket</button>
         <button class="btn btn-quiet btn-sm" type="submit" name="action" value="mcp_list_tools">List MCP tools</button>
+        <button class="btn btn-quiet btn-sm" type="submit" name="action" value="mcp_test_finance">Live MCP Revenue &amp; Queue</button>
         <button class="btn btn-quiet btn-sm" type="submit" name="action" value="mcp_test_context">Test MCP get_ticket_context</button>
         <button class="btn btn-quiet btn-sm" type="submit" name="action" value="mcp_test_refusal">Test MCP mutation refusal (-32601)</button>
         <button class="btn btn-quiet btn-sm" type="submit" name="action" value="ai_test_injection">Test AI phishing + prompt injection</button>

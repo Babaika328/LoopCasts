@@ -105,45 +105,6 @@ def test_mcp_ticket_context_is_scoped_and_rejects_write_tools():
             assert st_bad == 200 and bad["error"]["code"] == -32601
     finally:
         db(f"DELETE FROM tickets WHERE id = {tid}")
-
-
-def test_all_dev_lab_actions_work_without_php_errors():
-    """Exercise every POST action on /admin/dev.php including EU reverse charge (regression for compute_vat)."""
-    jar = _login_dev_admin()
-    csrf_dev = get_csrf("/admin/dev.php", jar)
-
-    cases = [
-        ("pay_be_yearly", {}, ("Belgian 21% VAT Payment Simulation", "pipeline-trace")),
-        ("pay_eu_reverse", {}, ("EU Reverse-Charge (0% VAT) Simulation", "NL123456789B01")),
-        ("pay_double_webhook", {}, ("Double-Webhook Idempotency Test", "UNIQUE(payment_id)")),
-        ("pay_failed", {}, ("Failed Payment Guard Test", "0 orders created")),
-        ("seed_expiring", {}, ("Expiring Renewal Candidate Seeded", "+5 days")),
-        ("seed_single_buyer", {}, ("Single-Course Learner Seeded", "Cron and schedulers")),
-        ("seed_support_triage", {}, ("Support Ticket AI Triage Pipeline", "pipeline-trace")),
-        ("check_renewals", {}, ("Renewal Reminder Eligibility Preview", "Window scanned")),
-        ("check_versions", {}, ("Runtime Version &amp; EOL Watchdog Check", "live_php")),
-        ("mcp_list_tools", {}, ("MCP tools/list Manifest", "get_ticket_context")),
-        ("mcp_test_context", {}, ("MCP tools/call", "get_ticket_context")),
-        ("mcp_test_refusal", {}, ("MCP Security Refusal Test", "-32601")),
-        ("ai_test_injection", {}, ("AI Triage Guardrail Result", "scam_or_spam")),
-        ("ogm_calc", {"invoice_number": "2026-0042"}, ("+++202/6000/04236+++",)),
-        ("cleanup_demo", {}, ("Cleaned all synthetic @demo.test",)),
-    ]
-
-    try:
-        for action, extra, expected_markers in cases:
-            payload = {"csrf": csrf_dev, "action": action}
-            payload.update(extra)
-            st, _, html = site("POST", "/admin/dev.php", payload, jar=jar)
-            assert st == 200, f"Action {action} returned {st}"
-            for bad in ("Fatal error", "Parse error", "Uncaught Error", "<b>Warning</b>", "<b>Notice</b>"):
-                assert bad not in html, f"PHP error marker {bad!r} on action {action}: {html[:500]}"
-            for marker in expected_markers:
-                assert marker in html, f"Expected {marker!r} for dev lab action {action}"
-    finally:
-        # Ensure clean slate even if an earlier assertion fails
-        site("POST", "/admin/dev.php", {"csrf": csrf_dev, "action": "cleanup_demo"}, jar=jar)
-        db("DELETE FROM audit_log WHERE action LIKE 'dev_lab_%'")
         db(f"DELETE FROM invoices WHERE invoice_number = '{inv_num}'")
         db("DELETE FROM invoice_counters WHERE year = 9996")
 
@@ -232,8 +193,14 @@ def test_tabs_no_scrollbar_and_mobile_responsive_css():
     assert ".yt-btn .ico-fs-exit" in css
     assert ".scroll-spin" in css
     assert "--yt-progress" in css and "#ff0033" in css
-    for cls in (".icon-orbit", ".icon-float", ".icon-pulse", ".icon-tilt", ".pipeline-trace"):
+    for cls in (".icon-orbit", ".icon-loop-spin", ".icon-float", ".icon-pulse", ".icon-tilt", ".icon-clock", ".clock-hand-hour", ".clock-hand-min", ".pipeline-trace"):
         assert cls in css
+
+    idx_html = (ROOT / "site/index.html").read_text(encoding="utf-8")
+    assert "clock-hand-hour" in idx_html and "clock-hand-min" in idx_html
+    assert "antigravity" not in idx_html.lower()
+    assert "antigravity" not in (ROOT / "README.md").read_text(encoding="utf-8").lower()
+    assert "antigravity" not in (ROOT / "site/lib/layout.php").read_text(encoding="utf-8").lower()
 
     motion = (ROOT / "site/motion.js").read_text(encoding="utf-8")
     for token in ("isMobileTouch", "isVeryWeak", "--yt-progress", "ev.submitter"):
@@ -351,14 +318,17 @@ def test_all_dev_lab_actions_work_without_php_errors():
     cases = [
         ("pay_be_yearly", {}, ("Belgian 21% VAT Payment Simulation", "pipeline-trace")),
         ("pay_eu_reverse", {}, ("EU Reverse-Charge (0% VAT) Simulation", "NL123456789B01")),
+        ("pay_team_licence", {}, ("Team Licence (5 Seats", "Ghent Data Lab BV")),
         ("pay_double_webhook", {}, ("Double-Webhook Idempotency Test", "UNIQUE(payment_id)")),
         ("pay_failed", {}, ("Failed Payment Guard Test", "0 orders created")),
+        ("check_stack_health", {}, ("Live Stack &amp; Connectivity Health Check", "loopcasts-readonly-mcp")),
         ("seed_expiring", {}, ("Expiring Renewal Candidate Seeded", "+5 days")),
         ("seed_single_buyer", {}, ("Single-Course Learner Seeded", "Cron and schedulers")),
         ("seed_support_triage", {}, ("Support Ticket AI Triage Pipeline", "pipeline-trace")),
         ("check_renewals", {}, ("Renewal Reminder Eligibility Preview", "Window scanned")),
         ("check_versions", {}, ("Runtime Version &amp; EOL Watchdog Check", "live_php")),
         ("mcp_list_tools", {}, ("MCP tools/list Manifest", "get_ticket_context")),
+        ("mcp_test_finance", {}, ("Live MCP Finance &amp; Queue Metrics", "get_revenue_summary")),
         ("mcp_test_context", {}, ("MCP tools/call", "get_ticket_context")),
         ("mcp_test_refusal", {}, ("MCP Security Refusal Test", "-32601")),
         ("ai_test_injection", {}, ("AI Triage Guardrail Result", "scam_or_spam")),
