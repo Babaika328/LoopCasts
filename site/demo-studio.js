@@ -1,8 +1,6 @@
-// LoopCasts Minimalist Live Demo Studio, 3-Tab Controller, Clear Pause/Countdown, & Live EPC QR / KBC Lab (strict CSP).
+// LoopCasts Minimalist Manual Live Demo Studio, 3-Tab Controller, & Live EPC QR / KBC Lab (strict CSP).
 (function () {
   'use strict';
-
-  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // 1. Clean 3-Tab Demo Lab switcher
   var tabBtns = document.querySelectorAll('[data-demo-tab]');
@@ -27,14 +25,10 @@
   if (!studio || !window.fetch) { return; }
 
   var csrf = studio.getAttribute('data-csrf') || '';
-  var startBtn = studio.querySelector('[data-demo-play]');
-  var pauseBtns = studio.querySelectorAll('[data-demo-pause]');
-  var prevBtns = studio.querySelectorAll('[data-demo-prev]');
-  var nextBtns = studio.querySelectorAll('[data-demo-next]');
-  var speedBtn = studio.querySelector('[data-demo-speed]');
+  var prevBtn = studio.querySelector('[data-demo-prev]');
+  var nextBtn = studio.querySelector('[data-demo-next]');
   var cleanBtn = studio.querySelector('[data-demo-clean]');
-  var progressFill = studio.querySelector('[data-demo-progress]');
-  var countdownEl = studio.querySelector('[data-demo-countdown]');
+  var stepCounterEl = studio.querySelector('[data-demo-step-counter]');
   var statusBadge = studio.querySelector('[data-demo-status]');
   var chButtons = studio.querySelectorAll('[data-demo-chapter]');
   var nodeEls = studio.querySelectorAll('[data-map-node]');
@@ -50,21 +44,8 @@
   var msEl = studio.querySelector('[data-stage-ms]');
 
   var TOTAL_CHAPTERS = 7;
-  var currentChapter = 0;
-  var autoPlaying = false;
-  var paused = false;
+  var currentChapter = 1;
   var busy = false;
-  var tickIv = 0;
-  var remainingMs = 0;
-  var totalDelayMs = 0;
-  var typeTimer = 0;
-  var speeds = [
-    { label: '1x', mult: 1.0 },
-    { label: '0.75x', mult: 1.45 },
-    { label: '1.5x', mult: 0.65 }
-  ];
-  var chapterBaseMs = { 1: 7000, 2: 8500, 3: 8500, 4: 8000, 5: 9000, 6: 9500, 7: 8500 };
-  var speedIdx = 0;
   var completed = {};
 
   function clearEl(el) {
@@ -72,67 +53,24 @@
     while (el.firstChild) { el.removeChild(el.firstChild); }
   }
 
-  function stopCountdown() {
-    if (tickIv) { window.clearInterval(tickIv); tickIv = 0; }
-  }
-
   function setStatus(text, state) {
     if (!statusBadge) { return; }
     statusBadge.textContent = text;
     statusBadge.classList.remove('is-playing', 'is-paused', 'is-busy');
-    if (state === 'playing') { statusBadge.classList.add('is-playing'); }
-    else if (state === 'paused') { statusBadge.classList.add('is-paused'); }
+    if (state === 'ok') { statusBadge.classList.add('is-playing'); }
+    else if (state === 'err') { statusBadge.classList.add('is-paused'); }
     else if (state === 'busy') { statusBadge.classList.add('is-busy'); }
   }
 
-  function setProgress(pct) {
-    if (!progressFill) { return; }
-    var c = Math.max(0, Math.min(100, pct));
-    progressFill.style.setProperty('--demo-progress', c.toFixed(1) + '%');
-  }
-
-  function setCountdownText(txt) {
-    if (countdownEl) { countdownEl.textContent = txt; }
-  }
-
   function updateControls() {
-    studio.classList.toggle('is-paused', !!(autoPlaying && paused));
-    Array.prototype.forEach.call(pauseBtns, function (btn) {
-      btn.disabled = !autoPlaying;
-      btn.textContent = paused ? '\u25B6 Resume' : '\u23F8 Pause';
-      btn.classList.toggle('demo-btn-resume', !!(autoPlaying && paused));
-    });
-    Array.prototype.forEach.call(nextBtns, function (btn) { btn.disabled = busy; });
-    Array.prototype.forEach.call(prevBtns, function (btn) { btn.disabled = busy; });
-    if (startBtn) {
-      startBtn.disabled = busy;
-      startBtn.textContent = autoPlaying ? '\u21BA Restart Demo' : '\u25B6 Run 7-Chapter Demo';
+    if (prevBtn) { prevBtn.disabled = busy; }
+    if (nextBtn) { nextBtn.disabled = busy; }
+    if (cleanBtn) { cleanBtn.disabled = busy; }
+    if (stepCounterEl) {
+      stepCounterEl.textContent = currentChapter > 0
+        ? ('Step ' + currentChapter + ' of ' + TOTAL_CHAPTERS)
+        : 'Cleaned';
     }
-    if (speedBtn) {
-      speedBtn.textContent = speeds[speedIdx].label;
-    }
-  }
-
-  function typeStory(text) {
-    if (typeTimer) { window.clearInterval(typeTimer); typeTimer = 0; }
-    if (!storyEl) { return; }
-    var full = String(text || '');
-    if (reduced || !full.length) {
-      storyEl.textContent = full;
-      return;
-    }
-    storyEl.textContent = '';
-    var idx = 0;
-    typeTimer = window.setInterval(function () {
-      idx += 2;
-      if (idx >= full.length) {
-        storyEl.textContent = full;
-        window.clearInterval(typeTimer);
-        typeTimer = 0;
-      } else {
-        storyEl.textContent = full.slice(0, idx);
-      }
-    }, 18);
   }
 
   function highlightMap(activeNodes, activeEdges, telemetry) {
@@ -163,6 +101,7 @@
       var n = Number(btn.getAttribute('data-demo-chapter'));
       btn.classList.toggle('is-active', n === activeCh);
       btn.classList.toggle('is-done', !!completed[n]);
+      btn.setAttribute('aria-selected', n === activeCh ? 'true' : 'false');
     });
   }
 
@@ -216,9 +155,9 @@
   }
 
   function renderChapterData(data) {
-    if (titleEl) { titleEl.textContent = data.title || 'Chapter complete'; }
+    if (titleEl) { titleEl.textContent = data.title || 'Step complete'; }
     if (subEl) { subEl.textContent = data.subtitle || ''; }
-    typeStory(data.frontend_story || '');
+    if (storyEl) { storyEl.textContent = String(data.frontend_story || ''); }
     if (msEl) { msEl.textContent = (data.duration_ms || 0) + ' ms'; }
 
     clearEl(mediaEl);
@@ -232,7 +171,7 @@
       meta.className = 'demo-qr-meta';
       var p1 = document.createElement('p');
       var strong = document.createElement('strong');
-      strong.textContent = 'Live Scannable Belgian EPC SEPA QR (' + data.qr_meta.invoice + ')';
+      strong.textContent = 'Belgian EPC SEPA QR (' + data.qr_meta.invoice + ')';
       p1.appendChild(strong);
       var p2 = document.createElement('p');
       p2.textContent = data.qr_meta.rule + ' · ' + data.qr_meta.total;
@@ -292,157 +231,65 @@
     }).then(function (r) { return r.json(); });
   }
 
-  function startCountdown(ms) {
-    stopCountdown();
-    totalDelayMs = ms;
-    remainingMs = ms;
-    if (!autoPlaying || paused) { return; }
-
-    var updateLabel = function () {
-      var secs = Math.max(0, Math.ceil(remainingMs / 1000));
-      setCountdownText('Next chapter in ' + secs + 's');
-      var basePct = ((currentChapter - 1) / TOTAL_CHAPTERS) * 100;
-      var slicePct = (1 / TOTAL_CHAPTERS) * 100;
-      var frac = totalDelayMs > 0 ? (1 - remainingMs / totalDelayMs) : 1;
-      setProgress(basePct + slicePct * frac);
-    };
-    updateLabel();
-
-    tickIv = window.setInterval(function () {
-      if (!autoPlaying || paused) { return; }
-      remainingMs -= 200;
-      if (remainingMs <= 0) {
-        stopCountdown();
-        if (currentChapter < TOTAL_CHAPTERS) {
-          runChapter(currentChapter + 1);
-        }
-      } else {
-        updateLabel();
-      }
-    }, 200);
-  }
-
-  function scheduleNext() {
-    stopCountdown();
-    if (!autoPlaying || paused) { return; }
-    if (currentChapter >= TOTAL_CHAPTERS) {
-      autoPlaying = false;
-      setProgress(100);
-      setCountdownText('Done (7/7)');
-      setStatus('COMPLETE · 7/7', 'playing');
-      updateControls();
-      return;
-    }
-    var base = chapterBaseMs[currentChapter] || 8000;
-    var delay = Math.round(base * speeds[speedIdx].mult);
-    setStatus('PLAYING · ' + currentChapter + '/' + TOTAL_CHAPTERS, 'playing');
-    startCountdown(delay);
-  }
-
   function runChapter(ch) {
     if (busy) { return; }
-    stopCountdown();
     busy = true;
     currentChapter = ch;
     markChapterButtons(ch);
-    setProgress(((ch - 0.6) / TOTAL_CHAPTERS) * 100);
-    setCountdownText('Ch ' + ch + '...');
-    setStatus('RUNNING · Ch ' + ch, 'busy');
+    setStatus('Running step ' + ch + '...', 'busy');
     updateControls();
 
     postDemoApi({ action: 'chapter', chapter: ch }).then(function (data) {
       busy = false;
       if (!data || !data.ok) {
-        setStatus((data && data.error) || 'Chapter failed', 'paused');
-        setCountdownText('Error');
-        autoPlaying = false;
+        setStatus((data && data.error) || 'Step failed', 'err');
         updateControls();
         return;
       }
       completed[ch] = true;
       markChapterButtons(ch);
-      setProgress((ch / TOTAL_CHAPTERS) * 100);
       renderChapterData(data);
-      if (autoPlaying) {
-        scheduleNext();
-      } else {
-        setCountdownText('Ch ' + ch + ' done');
-        setStatus('READY · Ch ' + ch + ' (' + data.duration_ms + 'ms)', 'playing');
-      }
+      setStatus('Step ' + ch + '/' + TOTAL_CHAPTERS + ' · ' + data.duration_ms + 'ms', 'ok');
       updateControls();
     }).catch(function () {
       busy = false;
-      autoPlaying = false;
-      setCountdownText('Offline');
-      setStatus('Network error', 'paused');
+      setStatus('Network error', 'err');
       updateControls();
     });
   }
 
-  if (startBtn) {
-    startBtn.addEventListener('click', function () {
-      activateTab('story');
-      completed = {};
-      autoPlaying = true;
-      paused = false;
-      runChapter(1);
-    });
-  }
-  Array.prototype.forEach.call(pauseBtns, function (btn) {
-    btn.addEventListener('click', function () {
-      if (!autoPlaying) { return; }
-      paused = !paused;
-      if (paused) {
-        stopCountdown();
-        var secsLeft = Math.max(1, Math.ceil(remainingMs / 1000));
-        setStatus('PAUSED · Ch ' + currentChapter, 'paused');
-        setCountdownText('PAUSED (' + secsLeft + 's)');
-      } else {
-        setStatus('PLAYING · ' + currentChapter + '/' + TOTAL_CHAPTERS, 'playing');
-        startCountdown(Math.max(1200, remainingMs));
-      }
-      updateControls();
-    });
-  });
-  Array.prototype.forEach.call(prevBtns, function (btn) {
-    btn.addEventListener('click', function () {
+  if (prevBtn) {
+    prevBtn.addEventListener('click', function () {
       var prevCh = currentChapter <= 1 ? TOTAL_CHAPTERS : (currentChapter - 1);
-      paused = false;
       runChapter(prevCh);
     });
-  });
-  Array.prototype.forEach.call(nextBtns, function (btn) {
-    btn.addEventListener('click', function () {
+  }
+  if (nextBtn) {
+    nextBtn.addEventListener('click', function () {
       var nextCh = currentChapter >= TOTAL_CHAPTERS ? 1 : (currentChapter + 1);
-      paused = false;
       runChapter(nextCh);
-    });
-  });
-  if (speedBtn) {
-    speedBtn.addEventListener('click', function () {
-      speedIdx = (speedIdx + 1) % speeds.length;
-      updateControls();
     });
   }
   if (cleanBtn) {
     cleanBtn.addEventListener('click', function () {
       if (busy) { return; }
-      autoPlaying = false;
-      paused = false;
-      stopCountdown();
-      setStatus('CLEANING...', 'busy');
-      setCountdownText('Cleaning...');
+      busy = true;
+      setStatus('Cleaning...', 'busy');
+      updateControls();
       postDemoApi({ action: 'cleanup' }).then(function (data) {
+        busy = false;
         if (data && data.ok) {
           completed = {};
           currentChapter = 0;
-          setProgress(0);
           markChapterButtons(0);
-          setCountdownText('Clean');
-          setStatus('READY · Clean', 'playing');
+          setStatus('Cleaned', 'ok');
         } else {
-          setStatus((data && data.error) || 'Cleanup failed', 'paused');
+          setStatus((data && data.error) || 'Cleanup failed', 'err');
         }
+        updateControls();
+      }).catch(function () {
+        busy = false;
+        setStatus('Cleanup error', 'err');
         updateControls();
       });
     });
@@ -450,8 +297,6 @@
 
   Array.prototype.forEach.call(chButtons, function (btn) {
     btn.addEventListener('click', function () {
-      autoPlaying = false;
-      paused = false;
       runChapter(Number(btn.getAttribute('data-demo-chapter')));
     });
   });
@@ -468,8 +313,6 @@
   Array.prototype.forEach.call(nodeEls, function (el) {
     el.addEventListener('click', function () {
       var id = el.getAttribute('data-map-node');
-      autoPlaying = false;
-      paused = false;
       runChapter(nodeChapterMap[id] || 1);
     });
   });
@@ -629,21 +472,7 @@
     }
   }
 
-  // Initial load / cross-page tour handoff
-  var params = new URLSearchParams(window.location.search);
-  var autoParam = params.get('autoplay');
+  // Load step 1 live on page open (manual stepping thereafter)
   updateControls();
-  if (autoParam === 'backend' || autoParam === 'finale') {
-    activateTab('story');
-    autoPlaying = true;
-    paused = false;
-    runChapter(4);
-  } else if (autoParam === 'full') {
-    activateTab('story');
-    autoPlaying = true;
-    paused = false;
-    runChapter(1);
-  } else {
-    runChapter(1);
-  }
+  runChapter(1);
 })();

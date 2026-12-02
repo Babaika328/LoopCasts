@@ -45,7 +45,7 @@ $checkoutQrSvg = render_qr_svg(
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Test checkout: LoopCasts</title>
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/style.css?v=<?= (int)@filemtime(__DIR__ . '/../style.css') ?>">
 <?php if ($result !== null): ?>
   <meta http-equiv="refresh" content="4;url=<?= e($p['redirect_url']) ?>">
 <?php endif; ?>
@@ -178,6 +178,6 @@ $checkoutQrSvg = render_qr_svg(
 <?php endif; ?>
     </div>
   </main>
-  <script src="/motion.js" defer></script>
+  <script src="/motion.js?v=<?= (int)@filemtime(__DIR__ . '/../motion.js') ?>" defer></script>
 </body>
 </html>

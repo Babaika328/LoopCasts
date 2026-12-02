@@ -2,6 +2,13 @@
 declare(strict_types=1);
 require_once __DIR__ . '/bootstrap.php';
 
+function asset_url(string $path): string
+{
+    $file = dirname(__DIR__) . $path;
+    $v = is_file($file) ? (int)filemtime($file) : 1;
+    return $path . '?v=' . $v;
+}
+
 function brand_mark_svg(string $gradId = 'lc-grad-nav'): string
 {
     return '<svg class="brand-mark" viewBox="0 0 28 24" fill="none" aria-hidden="true">'
@@ -46,7 +53,7 @@ function page_start(string $title, bool $noCache = false, string $width = 'narro
         ? 'auth-main'
         : ('wrap section' . ($width === 'wide' ? ' wide' : ($width === 'narrow' ? ' narrow' : '')));
     echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-        . '<title>' . e($title) . ': LoopCasts</title><link rel="stylesheet" href="/style.css"></head><body>'
+        . '<title>' . e($title) . ': LoopCasts</title><link rel="stylesheet" href="' . e(asset_url('/style.css')) . '"></head><body>'
         . '<a class="skip" href="#main">Skip to content</a>'
         . '<header class="bar"><div class="wrap bar-inner">'
         . '<a class="brand" href="/index.html">' . brand_mark_svg() . '<span>LoopCasts</span></a>'
@@ -107,5 +114,5 @@ function page_end(): void
         . '<div><p><strong>LoopCasts BV</strong></p><p>Fietsstraat 12 bus 2, 9000 Gent &middot; VAT BE 0712.345.678</p>'
         . '<p class="fine">&copy; 2026 LoopCasts BV</p></div>'
         . '<div class="actions"><a href="/index.html#courses">Courses</a><a href="/index.html#how-it-works">How it works</a><a href="/index.html#pricing">Pricing</a><a href="/contact.php">Support</a><a href="/members/">Account</a></div>'
-        . '</div></footer><script src="/motion.js" defer></script></body></html>';
+        . '</div></footer><script src="' . e(asset_url('/motion.js')) . '" defer></script></body></html>';
 }

@@ -611,96 +611,84 @@ admin_page_start('Live Demo Studio & Lab', $actor, 'dev');
 <div class="demo-tab-panel" data-demo-panel="story"<?= $activeTab !== 'story' ? ' hidden' : '' ?>>
 <section class="demo-studio" id="demo-studio" data-demo-studio data-csrf="<?= e(csrf_token()) ?>">
   <div class="demo-studio-head">
-    <div class="demo-head-copy">
+    <div class="demo-head-left">
       <h1 class="demo-title">Live Demo Studio</h1>
-      <p class="demo-sub">Real-time backend walkthrough across MariaDB, n8n, SEPA QR, KBC Mod-97 &amp; Read-Only MCP.</p>
+      <span class="demo-state-pill" data-demo-status>Ready</span>
     </div>
     <div class="demo-head-tools">
-      <span class="demo-state-pill" data-demo-status>READY</span>
       <a class="demo-ext-link" href="https://loopcasts.ddev.site:8026" target="_blank" rel="noopener">Mailpit &nearr;</a>
       <a class="demo-ext-link" href="http://localhost:5678" target="_blank" rel="noopener">n8n &nearr;</a>
       <a class="demo-ext-link" href="http://127.0.0.1:9119" target="_blank" rel="noopener">Hermes &nearr;</a>
+      <button class="demo-clean-btn" type="button" data-demo-clean>Clean demo data</button>
     </div>
   </div>
 
-  <div class="demo-studio-controls">
-    <div class="demo-ctrl-btns">
-      <button class="btn btn-white btn-sm" type="button" data-demo-play>&#9654; Run 7-Chapter Demo</button>
-      <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-pause disabled>&#9208; Pause</button>
-      <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-next>Next &rarr;</button>
-      <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-speed>1x</button>
-      <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-clean>Clean</button>
-    </div>
-    <div class="demo-countdown-row" aria-live="polite">
-      <div class="demo-studio-progress" aria-hidden="true">
-        <span class="demo-studio-progress-fill" data-demo-progress></span>
-      </div>
-      <span class="demo-countdown-label mono" data-demo-countdown>Idle</span>
-      <span class="demo-latency mono" data-stage-ms>&mdash; ms</span>
-    </div>
+  <div class="demo-nodes" aria-label="Live stack layers — click any service to inspect it">
+    <button class="demo-node" type="button" data-map-node="browser">
+      <span class="demo-node-dot" aria-hidden="true"></span>
+      <span class="demo-node-name">Browser</span>
+      <span class="demo-node-stat mono" data-node-stat>PHP 8.3</span>
+    </button>
+    <span class="demo-pipe-arrow" data-map-edge="browser->pay_api" aria-hidden="true">&rsaquo;</span>
+    <button class="demo-node" type="button" data-map-node="pay_api">
+      <span class="demo-node-dot" aria-hidden="true"></span>
+      <span class="demo-node-name">Payment</span>
+      <span class="demo-node-stat mono" data-node-stat>OK</span>
+    </button>
+    <span class="demo-pipe-arrow" data-map-edge="pay_api->n8n" aria-hidden="true">&rsaquo;</span>
+    <button class="demo-node" type="button" data-map-node="n8n">
+      <span class="demo-node-dot" aria-hidden="true"></span>
+      <span class="demo-node-name">n8n</span>
+      <span class="demo-node-stat mono" data-node-stat>OK</span>
+    </button>
+    <span class="demo-pipe-arrow" data-map-edge="n8n->db" aria-hidden="true">&rsaquo;</span>
+    <button class="demo-node" type="button" data-map-node="db">
+      <span class="demo-node-dot" aria-hidden="true"></span>
+      <span class="demo-node-name">MariaDB</span>
+      <span class="demo-node-stat mono" data-node-stat>ACID</span>
+    </button>
+    <span class="demo-pipe-arrow" data-map-edge="n8n->mailpit" aria-hidden="true">&rsaquo;</span>
+    <button class="demo-node" type="button" data-map-node="mailpit">
+      <span class="demo-node-dot" aria-hidden="true"></span>
+      <span class="demo-node-name">Mailpit</span>
+      <span class="demo-node-stat mono" data-node-stat>SMTP</span>
+    </button>
+    <span class="demo-pipe-arrow" data-map-edge="n8n->mcp" aria-hidden="true">&rsaquo;</span>
+    <button class="demo-node" type="button" data-map-node="mcp">
+      <span class="demo-node-dot" aria-hidden="true"></span>
+      <span class="demo-node-name">MCP</span>
+      <span class="demo-node-stat mono" data-node-stat>RO</span>
+    </button>
+    <span class="demo-pipe-arrow" data-map-edge="n8n->ai" aria-hidden="true">&rsaquo;</span>
+    <button class="demo-node" type="button" data-map-node="ai">
+      <span class="demo-node-dot" aria-hidden="true"></span>
+      <span class="demo-node-name">Hermes</span>
+      <span class="demo-node-stat mono" data-node-stat>Groq</span>
+    </button>
   </div>
 
-  <div class="demo-telemetry-map" aria-label="Live architecture pipeline">
-    <div class="demo-nodes">
-      <button class="demo-node" type="button" data-map-node="browser">
-        <span class="demo-node-top"><span>Browser</span><span class="demo-node-dot"></span></span>
-        <span class="demo-node-stat mono" data-node-stat>PHP 8.3</span>
-      </button>
-      <span class="demo-pipe-arrow" data-map-edge="browser->pay_api" aria-hidden="true">&rarr;</span>
-      <button class="demo-node" type="button" data-map-node="pay_api">
-        <span class="demo-node-top"><span>Payment</span><span class="demo-node-dot"></span></span>
-        <span class="demo-node-stat mono" data-node-stat>Bearer</span>
-      </button>
-      <span class="demo-pipe-arrow" data-map-edge="pay_api->n8n" aria-hidden="true">&rarr;</span>
-      <button class="demo-node" type="button" data-map-node="n8n">
-        <span class="demo-node-top"><span>n8n</span><span class="demo-node-dot"></span></span>
-        <span class="demo-node-stat mono" data-node-stat>5 flows</span>
-      </button>
-      <span class="demo-pipe-arrow" data-map-edge="n8n->db" aria-hidden="true">&rarr;</span>
-      <button class="demo-node" type="button" data-map-node="db">
-        <span class="demo-node-top"><span>MariaDB</span><span class="demo-node-dot"></span></span>
-        <span class="demo-node-stat mono" data-node-stat>ACID</span>
-      </button>
-      <span class="demo-pipe-arrow" data-map-edge="n8n->mailpit" aria-hidden="true">&rarr;</span>
-      <button class="demo-node" type="button" data-map-node="mailpit">
-        <span class="demo-node-top"><span>Mailpit</span><span class="demo-node-dot"></span></span>
-        <span class="demo-node-stat mono" data-node-stat>SMTP</span>
-      </button>
-      <span class="demo-pipe-arrow" data-map-edge="n8n->mcp" aria-hidden="true">&rarr;</span>
-      <button class="demo-node" type="button" data-map-node="mcp">
-        <span class="demo-node-top"><span>MCP</span><span class="demo-node-dot"></span></span>
-        <span class="demo-node-stat mono" data-node-stat>Read-only</span>
-      </button>
-      <span class="demo-pipe-arrow" data-map-edge="n8n->ai" aria-hidden="true">&rarr;</span>
-      <button class="demo-node" type="button" data-map-node="ai">
-        <span class="demo-node-top"><span>Hermes AI</span><span class="demo-node-dot"></span></span>
-        <span class="demo-node-stat mono" data-node-stat>Groq</span>
-      </button>
-    </div>
-  </div>
-
-  <div class="demo-chapters" role="tablist" aria-label="7 live presentation chapters">
-    <button class="demo-ch-btn" type="button" data-demo-chapter="1"><span class="demo-ch-num">01</span><span class="demo-ch-title">Health</span></button>
-    <button class="demo-ch-btn" type="button" data-demo-chapter="2"><span class="demo-ch-num">02</span><span class="demo-ch-title">EU 0% VAT</span></button>
-    <button class="demo-ch-btn" type="button" data-demo-chapter="3"><span class="demo-ch-num">03</span><span class="demo-ch-title">BE 21% + QR</span></button>
-    <button class="demo-ch-btn" type="button" data-demo-chapter="4"><span class="demo-ch-num">04</span><span class="demo-ch-title">Idempotency</span></button>
-    <button class="demo-ch-btn" type="button" data-demo-chapter="5"><span class="demo-ch-num">05</span><span class="demo-ch-title">KBC CSV</span></button>
-    <button class="demo-ch-btn" type="button" data-demo-chapter="6"><span class="demo-ch-num">06</span><span class="demo-ch-title">AI &amp; MCP</span></button>
-    <button class="demo-ch-btn" type="button" data-demo-chapter="7"><span class="demo-ch-num">07</span><span class="demo-ch-title">Renewals</span></button>
+  <div class="demo-chapters" role="tablist" aria-label="Manual demo steps">
+    <button class="demo-ch-btn" type="button" data-demo-chapter="1"><span class="demo-ch-num">1</span><span class="demo-ch-title">Health</span></button>
+    <button class="demo-ch-btn" type="button" data-demo-chapter="2"><span class="demo-ch-num">2</span><span class="demo-ch-title">EU 0% VAT</span></button>
+    <button class="demo-ch-btn" type="button" data-demo-chapter="3"><span class="demo-ch-num">3</span><span class="demo-ch-title">BE 21% + QR</span></button>
+    <button class="demo-ch-btn" type="button" data-demo-chapter="4"><span class="demo-ch-num">4</span><span class="demo-ch-title">Idempotency</span></button>
+    <button class="demo-ch-btn" type="button" data-demo-chapter="5"><span class="demo-ch-num">5</span><span class="demo-ch-title">KBC CSV</span></button>
+    <button class="demo-ch-btn" type="button" data-demo-chapter="6"><span class="demo-ch-num">6</span><span class="demo-ch-title">AI &amp; MCP</span></button>
+    <button class="demo-ch-btn" type="button" data-demo-chapter="7"><span class="demo-ch-num">7</span><span class="demo-ch-title">Renewals</span></button>
   </div>
 
   <div class="demo-stage-grid">
     <div class="demo-pane">
-      <span class="demo-pane-label">Business Impact</span>
-      <h2 data-stage-title>Live Architecture Health</h2>
-      <p class="sub" data-stage-sub>Press "Run 7-Chapter Demo" to walk through every backend automation live, or click any chapter or layer above.</p>
+      <span class="demo-pane-label">What happens</span>
+      <h2 data-stage-title>1. Live Architecture &amp; Stack Health</h2>
+      <p class="demo-stage-sub" data-stage-sub>Click any step above or use Previous / Next to run each live backend process manually.</p>
       <p class="demo-story-copy" data-stage-story></p>
       <div data-stage-media>
         <div class="demo-qr-card">
           <div class="demo-qr-box"><?= $initQrSvg ?></div>
           <div class="demo-qr-meta">
-            <p><strong>Live Belgian EPC SEPA QR (<?= e($initQrInv) ?>)</strong></p>
-            <p><?= e(eur_be($initQrCents)) ?> &middot; Scan with any Belgian banking app</p>
+            <p><strong>Belgian EPC SEPA QR (<?= e($initQrInv) ?>)</strong></p>
+            <p><?= e(eur_be($initQrCents)) ?> &middot; Scan with any Belgian bank app</p>
             <p class="mono"><?= e($initQrOgm) ?> &middot; BE68 5390 0754 7034</p>
           </div>
         </div>
@@ -708,12 +696,15 @@ admin_page_start('Live Demo Studio & Lab', $actor, 'dev');
       <div class="actions" data-stage-links></div>
     </div>
     <div class="demo-pane">
-      <span class="demo-pane-label">Backend Execution Trace</span>
+      <div class="demo-pane-head">
+        <span class="demo-pane-label">Backend execution trace</span>
+        <span class="demo-latency mono" data-stage-ms>&mdash; ms</span>
+      </div>
       <ul class="demo-terminal-log" data-stage-log>
         <li>[01] Probing MariaDB, Payment API, n8n, Mailpit, and Read-Only MCP...</li>
       </ul>
       <details class="demo-raw-json">
-        <summary>Raw backend JSON payload</summary>
+        <summary>Raw JSON payload</summary>
         <pre class="mono" data-stage-raw>{}</pre>
       </details>
     </div>
@@ -721,8 +712,8 @@ admin_page_start('Live Demo Studio & Lab', $actor, 'dev');
 
   <div class="demo-stage-footer">
     <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-prev>&larr; Previous</button>
-    <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-pause disabled>&#9208; Pause</button>
-    <button class="btn btn-white btn-sm" type="button" data-demo-next>Next chapter &rarr;</button>
+    <span class="demo-step-counter mono" data-demo-step-counter>Step 1 of 7</span>
+    <button class="btn btn-white btn-sm" type="button" data-demo-next>Next step &rarr;</button>
   </div>
 </section>
 </div>
@@ -907,5 +898,5 @@ admin_page_start('Live Demo Studio & Lab', $actor, 'dev');
   </section>
 </div>
 </div>
-<script src="/demo-studio.js" defer></script>
+<script src="<?= e(asset_url('/demo-studio.js')) ?>" defer></script>
 <?php page_end();

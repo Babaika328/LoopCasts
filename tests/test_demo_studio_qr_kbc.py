@@ -184,14 +184,17 @@ def test_demo_api_rbac_csrf_kbc_matcher_and_all_7_story_chapters():
     st_ms, _, ms_raw = site("GET", "/members/me.php", jar=staff_jar)
     assert st_ms == 200 and json.loads(ms_raw)["admin"] is False
 
-    # Verify Live Demo Studio page renders clean 3-tab studio (NO sparkles, NO cross-page story-tour!), visible EPC QR on load, telemetry map & KBC matcher with strict CSP
+    # Verify Live Demo Studio page renders compact manual-only studio (NO sparkles, NO auto-mode, NO cross-page story-tour!), cache-busted assets, visible EPC QR & KBC matcher with strict CSP
     st_dev, headers, dev_html = site("GET", "/admin/dev.php", jar=admin_jar)
     assert st_dev == 200
     assert "sparkle-canvas" not in dev_html
     assert "story-tour.js" not in dev_html and "data-start-full-tour" not in dev_html
+    assert "data-demo-play" not in dev_html and "data-demo-pause" not in dev_html and "data-demo-speed" not in dev_html
+    assert "/style.css?v=" in dev_html and "/demo-studio.js?v=" in dev_html
     for marker in (
         "data-demo-studio", "data-demo-tab=\"story\"", "data-demo-tab=\"kbc\"", "data-demo-tab=\"tools\"",
-        "data-demo-countdown", "data-demo-prev", "demo-stage-footer", "class=\"epc-qr-svg\"", "BE68 5390 0754 7034",
+        "data-demo-step-counter", "data-demo-prev", "data-demo-next", "data-demo-clean",
+        "demo-stage-footer", "class=\"epc-qr-svg\"", "BE68 5390 0754 7034",
         "data-qr-lab", "data-map-node", "data-kbc-matcher", "demo-studio.js",
     ):
         assert marker in dev_html, f"Missing {marker!r} on /admin/dev.php"
@@ -202,7 +205,7 @@ def test_demo_api_rbac_csrf_kbc_matcher_and_all_7_story_chapters():
     assert "story-tour.js" not in (ROOT / "site/index.html").read_text(encoding="utf-8")
     css_txt = (ROOT / "site/style.css").read_text(encoding="utf-8")
     assert "animation: iconClockBreathe 3.2s" in css_txt
-    assert ".demo-studio.is-paused" in css_txt and ".demo-stage-footer" in css_txt
+    assert ".demo-stage-footer" in css_txt and ".demo-step-counter" in css_txt
     assert "backdrop-filter" not in css_txt
     assert "scroll-snap-type: y mandatory" not in css_txt
     assert ".tour-cursor" not in css_txt
