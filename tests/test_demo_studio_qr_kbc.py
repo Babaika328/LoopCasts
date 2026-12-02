@@ -184,36 +184,38 @@ def test_demo_api_rbac_csrf_kbc_matcher_and_all_7_story_chapters():
     st_ms, _, ms_raw = site("GET", "/members/me.php", jar=staff_jar)
     assert st_ms == 200 and json.loads(ms_raw)["admin"] is False
 
-    # Verify Live Demo Studio page renders clean 3-tab studio (NO sparkles!), visible EPC QR on load, telemetry map & KBC matcher with strict CSP
+    # Verify Live Demo Studio page renders clean 3-tab studio (NO sparkles, NO cross-page story-tour!), visible EPC QR on load, telemetry map & KBC matcher with strict CSP
     st_dev, headers, dev_html = site("GET", "/admin/dev.php", jar=admin_jar)
     assert st_dev == 200
     assert "sparkle-canvas" not in dev_html
+    assert "story-tour.js" not in dev_html and "data-start-full-tour" not in dev_html
     for marker in (
         "data-demo-studio", "data-demo-tab=\"story\"", "data-demo-tab=\"kbc\"", "data-demo-tab=\"tools\"",
         "data-demo-countdown", "data-demo-prev", "demo-stage-footer", "class=\"epc-qr-svg\"", "BE68 5390 0754 7034",
-        "data-qr-lab", "data-map-node", "data-kbc-matcher", "demo-studio.js", "story-tour.js", "data-start-full-tour",
+        "data-qr-lab", "data-map-node", "data-kbc-matcher", "demo-studio.js",
     ):
         assert marker in dev_html, f"Missing {marker!r} on /admin/dev.php"
     assert not re.search(r"\sstyle=", dev_html) and "<style" not in dev_html
 
-    # Verify static pulsing clock, bottom footer, virtual cursor sparkle bridge, and return-on-exit
+    # Verify static pulsing clock, bottom footer, weak-PC GPU/RAM/scroll optimizations, and full Story Mode removal
+    assert not (ROOT / "site/story-tour.js").exists()
+    assert "story-tour.js" not in (ROOT / "site/index.html").read_text(encoding="utf-8")
     css_txt = (ROOT / "site/style.css").read_text(encoding="utf-8")
     assert "animation: iconClockBreathe 3.2s" in css_txt
-    assert ".demo-studio.is-paused" in css_txt and ".tour-cursor" in css_txt and ".demo-stage-footer" in css_txt
+    assert ".demo-studio.is-paused" in css_txt and ".demo-stage-footer" in css_txt
+    assert "backdrop-filter" not in css_txt
+    assert "scroll-snap-type: y mandatory" not in css_txt
+    assert ".tour-cursor" not in css_txt
     motion_js = (ROOT / "site/motion.js").read_text(encoding="utf-8")
-    assert "loopcasts:tour-pointer" in motion_js and "loopcasts:player-fullscreen" in motion_js
-    tour_js = (ROOT / "site/story-tour.js").read_text(encoding="utf-8")
-    for tok in (
-        "tour-cursor", "moveCursorTo", "sweepSparkles", "originUrl", "loopcasts:player-fullscreen",
-        "kanban_seed_triage", "/members/courses.php", "/members/profile.php", "/contact.php",
-        "/admin/revenue.php", "/admin/ticket.php",
-    ):
-        assert tok in tour_js
+    assert "releaseBuffer" in motion_js and "minFrameMs" in motion_js
+    assert "animateScrollTo" not in motion_js and "loopcasts:tour-pointer" not in motion_js
     assert (ROOT / "secret/run-moo.py").is_file() and not (ROOT / "easter-egg").exists()
 
-    # Dashboard shows Launch Story Mode for admin, hidden for staff
-    assert "data-start-full-tour" in site("GET", "/admin/", jar=admin_jar)[2]
-    assert "data-start-full-tour" not in site("GET", "/admin/", jar=staff_jar)[2]
+    # Dashboard shows Live Demo Studio for admin, hidden for staff
+    admin_dash = site("GET", "/admin/", jar=admin_jar)[2]
+    staff_dash = site("GET", "/admin/", jar=staff_jar)[2]
+    assert "/admin/dev.php" in admin_dash and "data-start-full-tour" not in admin_dash
+    assert "/admin/dev.php" not in staff_dash and "data-start-full-tour" not in staff_dash
 
     csrf = get_csrf("/admin/dev.php", admin_jar)
     try:

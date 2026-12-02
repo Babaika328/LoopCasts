@@ -179,6 +179,5 @@ $checkoutQrSvg = render_qr_svg(
     </div>
   </main>
   <script src="/motion.js" defer></script>
-  <script src="/story-tour.js" defer></script>
 </body>
 </html>

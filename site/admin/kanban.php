@@ -155,13 +155,13 @@ admin_page_start('Kanban & AI Triage', $actor, 'kanban');
     </div>
   </div>
 
-  <div class="profile-strip">
-    <span class="badge badge-dark">Runtime: <?= e($runtime['label']) ?></span>
-    <span class="badge badge-info">Profile: triage (no tools)</span>
-    <span class="badge badge-info">Profile: writer (get_ticket_context)</span>
-    <span class="badge badge-ok">Profile: finance (revenue + queue stats)</span>
-    <span class="badge badge-neutral">MCP: /api/mcp.php (read-only)</span>
-  </div>
+  <p class="meta-line">
+    <span><strong>Runtime:</strong> <?= e($runtime['label']) ?></span>
+    <span aria-hidden="true">&middot;</span>
+    <span><strong>Profiles:</strong> triage, writer, finance</span>
+    <span aria-hidden="true">&middot;</span>
+    <span><strong>MCP:</strong> <span class="mono">/api/mcp.php</span> (read-only)</span>
+  </p>
 
   <?php if ($notice): ?><p class="notice"><?= e($notice) ?></p><?php endif; ?>
   <?php if ($error): ?><p class="notice notice-error" role="alert"><?= e($error) ?></p><?php endif; ?>

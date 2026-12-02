@@ -603,106 +603,97 @@ admin_page_start('Live Demo Studio & Lab', $actor, 'dev');
 <?php endif; ?>
 
 <div class="demo-lab-tabs" role="tablist" aria-label="Demo Lab sections">
-  <button class="demo-lab-tab<?= $activeTab === 'story' ? ' is-active' : '' ?>" type="button" role="tab" aria-selected="<?= $activeTab === 'story' ? 'true' : 'false' ?>" data-demo-tab="story">1. Story &amp; Architecture</button>
-  <button class="demo-lab-tab<?= $activeTab === 'kbc' ? ' is-active' : '' ?>" type="button" role="tab" aria-selected="<?= $activeTab === 'kbc' ? 'true' : 'false' ?>" data-demo-tab="kbc">2. KBC CSV &amp; EPC QR Lab</button>
-  <button class="demo-lab-tab<?= $activeTab === 'tools' ? ' is-active' : '' ?>" type="button" role="tab" aria-selected="<?= $activeTab === 'tools' ? 'true' : 'false' ?>" data-demo-tab="tools">3. Quick Dev Tests</button>
+  <button class="demo-lab-tab<?= $activeTab === 'story' ? ' is-active' : '' ?>" type="button" role="tab" aria-selected="<?= $activeTab === 'story' ? 'true' : 'false' ?>" data-demo-tab="story">Live Demo Studio</button>
+  <button class="demo-lab-tab<?= $activeTab === 'kbc' ? ' is-active' : '' ?>" type="button" role="tab" aria-selected="<?= $activeTab === 'kbc' ? 'true' : 'false' ?>" data-demo-tab="kbc">KBC CSV &amp; EPC QR</button>
+  <button class="demo-lab-tab<?= $activeTab === 'tools' ? ' is-active' : '' ?>" type="button" role="tab" aria-selected="<?= $activeTab === 'tools' ? 'true' : 'false' ?>" data-demo-tab="tools">Manual Dev Tests</button>
 </div>
 
 <div class="demo-tab-panel" data-demo-panel="story"<?= $activeTab !== 'story' ? ' hidden' : '' ?>>
 <section class="demo-studio" id="demo-studio" data-demo-studio data-csrf="<?= e(csrf_token()) ?>">
   <div class="demo-studio-head">
-    <div>
-      <span class="demo-kicker"><span class="demo-kicker-dot" aria-hidden="true"></span> Automated Presentation Studio</span>
-      <h1 class="h1-small">LoopCasts Live Demo Studio</h1>
-      <p class="sub">Minimalist live control room: launch the 5-minute automated cross-page website tour or run the 7-chapter backend story with real MariaDB locks, n8n webhooks, Belgian EPC QR codes, KBC Mod-97 matching, and MCP/AI guardrails.</p>
+    <div class="demo-head-copy">
+      <h1 class="demo-title">Live Demo Studio</h1>
+      <p class="demo-sub">Real-time backend walkthrough across MariaDB, n8n, SEPA QR, KBC Mod-97 &amp; Read-Only MCP.</p>
     </div>
-    <div class="actions">
-      <a class="btn btn-dark-ghost btn-sm" href="https://loopcasts.ddev.site:8026" target="_blank" rel="noopener">Mailpit</a>
-      <a class="btn btn-dark-ghost btn-sm" href="http://localhost:5678" target="_blank" rel="noopener">n8n</a>
-      <a class="btn btn-dark-ghost btn-sm" href="http://127.0.0.1:9119" target="_blank" rel="noopener">Hermes</a>
+    <div class="demo-head-tools">
+      <span class="demo-state-pill" data-demo-status>READY</span>
+      <a class="demo-ext-link" href="https://loopcasts.ddev.site:8026" target="_blank" rel="noopener">Mailpit &nearr;</a>
+      <a class="demo-ext-link" href="http://localhost:5678" target="_blank" rel="noopener">n8n &nearr;</a>
+      <a class="demo-ext-link" href="http://127.0.0.1:9119" target="_blank" rel="noopener">Hermes &nearr;</a>
     </div>
   </div>
 
   <div class="demo-studio-controls">
-    <button class="btn btn-white btn-sm" type="button" data-start-full-tour>&#9654; Start 5-Min Full-Site Story Mode</button>
-    <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-play>Run 7-Chapter Backend Story</button>
-    <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-pause disabled>&#9208; Pause</button>
-    <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-next>Next &rarr;</button>
-    <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-speed>1x pace</button>
-    <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-clean>Clean Demo Data</button>
-    <span class="demo-state-pill" data-demo-status>READY · Click a chapter or start story</span>
+    <div class="demo-ctrl-btns">
+      <button class="btn btn-white btn-sm" type="button" data-demo-play>&#9654; Run 7-Chapter Demo</button>
+      <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-pause disabled>&#9208; Pause</button>
+      <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-next>Next &rarr;</button>
+      <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-speed>1x</button>
+      <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-clean>Clean</button>
+    </div>
+    <div class="demo-countdown-row" aria-live="polite">
+      <div class="demo-studio-progress" aria-hidden="true">
+        <span class="demo-studio-progress-fill" data-demo-progress></span>
+      </div>
+      <span class="demo-countdown-label mono" data-demo-countdown>Idle</span>
+      <span class="demo-latency mono" data-stage-ms>&mdash; ms</span>
+    </div>
   </div>
 
-  <div class="demo-countdown-row" aria-live="polite">
-    <div class="demo-studio-progress" aria-hidden="true">
-      <span class="demo-studio-progress-fill" data-demo-progress></span>
-    </div>
-    <span class="demo-countdown-label mono" data-demo-countdown>Idle</span>
-  </div>
-
-  <div class="demo-telemetry-map" aria-label="Live architecture telemetry map">
-    <div class="demo-map-caption">
-      <span><strong>Live Architecture Telemetry Map</strong> &middot; Click any node to test that layer directly</span>
-      <span class="mono" data-stage-ms>— ms</span>
-    </div>
-    <svg class="demo-map-svg" viewBox="0 0 700 68" preserveAspectRatio="none" aria-hidden="true">
-      <path class="demo-edge" data-map-edge="browser->pay_api" d="M 50 56 C 50 18, 150 18, 150 56"/>
-      <path class="demo-edge" data-map-edge="pay_api->n8n" d="M 150 56 C 150 16, 250 16, 250 56"/>
-      <path class="demo-edge demo-edge-ok" data-map-edge="n8n->pay_api" d="M 250 56 C 250 30, 150 30, 150 56"/>
-      <path class="demo-edge demo-edge-ok" data-map-edge="n8n->db" d="M 250 56 C 250 18, 350 18, 350 56"/>
-      <path class="demo-edge demo-edge-ok" data-map-edge="n8n->mailpit" d="M 250 56 C 250 6, 450 6, 450 56"/>
-      <path class="demo-edge demo-edge-ai" data-map-edge="n8n->mcp" d="M 250 56 C 250 4, 550 4, 550 56"/>
-      <path class="demo-edge demo-edge-ai" data-map-edge="mcp->db" d="M 550 56 C 550 22, 350 22, 350 56"/>
-      <path class="demo-edge demo-edge-ai" data-map-edge="n8n->ai" d="M 250 56 C 250 2, 650 2, 650 56"/>
-      <path class="demo-edge demo-edge-ai" data-map-edge="ai->mcp" d="M 650 56 C 650 20, 550 20, 550 56"/>
-    </svg>
+  <div class="demo-telemetry-map" aria-label="Live architecture pipeline">
     <div class="demo-nodes">
       <button class="demo-node" type="button" data-map-node="browser">
-        <span class="demo-node-top"><span>Browser / UI</span><span class="demo-node-dot"></span></span>
+        <span class="demo-node-top"><span>Browser</span><span class="demo-node-dot"></span></span>
         <span class="demo-node-stat mono" data-node-stat>PHP 8.3</span>
       </button>
+      <span class="demo-pipe-arrow" data-map-edge="browser->pay_api" aria-hidden="true">&rarr;</span>
       <button class="demo-node" type="button" data-map-node="pay_api">
-        <span class="demo-node-top"><span>Payment API</span><span class="demo-node-dot"></span></span>
-        <span class="demo-node-stat mono" data-node-stat>Bearer Auth</span>
+        <span class="demo-node-top"><span>Payment</span><span class="demo-node-dot"></span></span>
+        <span class="demo-node-stat mono" data-node-stat>Bearer</span>
       </button>
+      <span class="demo-pipe-arrow" data-map-edge="pay_api->n8n" aria-hidden="true">&rarr;</span>
       <button class="demo-node" type="button" data-map-node="n8n">
-        <span class="demo-node-top"><span>n8n Engine</span><span class="demo-node-dot"></span></span>
-        <span class="demo-node-stat mono" data-node-stat>5 Workflows</span>
+        <span class="demo-node-top"><span>n8n</span><span class="demo-node-dot"></span></span>
+        <span class="demo-node-stat mono" data-node-stat>5 flows</span>
       </button>
+      <span class="demo-pipe-arrow" data-map-edge="n8n->db" aria-hidden="true">&rarr;</span>
       <button class="demo-node" type="button" data-map-node="db">
         <span class="demo-node-top"><span>MariaDB</span><span class="demo-node-dot"></span></span>
-        <span class="demo-node-stat mono" data-node-stat>ACID Locks</span>
+        <span class="demo-node-stat mono" data-node-stat>ACID</span>
       </button>
+      <span class="demo-pipe-arrow" data-map-edge="n8n->mailpit" aria-hidden="true">&rarr;</span>
       <button class="demo-node" type="button" data-map-node="mailpit">
-        <span class="demo-node-top"><span>Mailpit SMTP</span><span class="demo-node-dot"></span></span>
-        <span class="demo-node-stat mono" data-node-stat>Local Inbox</span>
+        <span class="demo-node-top"><span>Mailpit</span><span class="demo-node-dot"></span></span>
+        <span class="demo-node-stat mono" data-node-stat>SMTP</span>
       </button>
+      <span class="demo-pipe-arrow" data-map-edge="n8n->mcp" aria-hidden="true">&rarr;</span>
       <button class="demo-node" type="button" data-map-node="mcp">
-        <span class="demo-node-top"><span>Read-Only MCP</span><span class="demo-node-dot"></span></span>
-        <span class="demo-node-stat mono" data-node-stat>3 Tools · 0 PII</span>
+        <span class="demo-node-top"><span>MCP</span><span class="demo-node-dot"></span></span>
+        <span class="demo-node-stat mono" data-node-stat>Read-only</span>
       </button>
+      <span class="demo-pipe-arrow" data-map-edge="n8n->ai" aria-hidden="true">&rarr;</span>
       <button class="demo-node" type="button" data-map-node="ai">
-        <span class="demo-node-top"><span>Hermes / Groq</span><span class="demo-node-dot"></span></span>
-        <span class="demo-node-stat mono" data-node-stat>3 Profiles</span>
+        <span class="demo-node-top"><span>Hermes AI</span><span class="demo-node-dot"></span></span>
+        <span class="demo-node-stat mono" data-node-stat>Groq</span>
       </button>
     </div>
   </div>
 
   <div class="demo-chapters" role="tablist" aria-label="7 live presentation chapters">
-    <button class="demo-ch-btn" type="button" data-demo-chapter="1"><span class="demo-ch-num">Chapter 01</span><span class="demo-ch-title">Architecture &amp; Health</span></button>
-    <button class="demo-ch-btn" type="button" data-demo-chapter="2"><span class="demo-ch-num">Chapter 02</span><span class="demo-ch-title">EU B2B 0% Reverse VAT</span></button>
-    <button class="demo-ch-btn" type="button" data-demo-chapter="3"><span class="demo-ch-num">Chapter 03</span><span class="demo-ch-title">BE 21% Invoice + EPC QR</span></button>
-    <button class="demo-ch-btn" type="button" data-demo-chapter="4"><span class="demo-ch-num">Chapter 04</span><span class="demo-ch-title">Idempotency &amp; Fail Guard</span></button>
-    <button class="demo-ch-btn" type="button" data-demo-chapter="5"><span class="demo-ch-num">Chapter 05</span><span class="demo-ch-title">KBC Bank CSV Matcher</span></button>
-    <button class="demo-ch-btn" type="button" data-demo-chapter="6"><span class="demo-ch-num">Chapter 06</span><span class="demo-ch-title">AI Guardrails &amp; MCP -32601</span></button>
-    <button class="demo-ch-btn" type="button" data-demo-chapter="7"><span class="demo-ch-num">Chapter 07</span><span class="demo-ch-title">Renewals &amp; Finance AI</span></button>
+    <button class="demo-ch-btn" type="button" data-demo-chapter="1"><span class="demo-ch-num">01</span><span class="demo-ch-title">Health</span></button>
+    <button class="demo-ch-btn" type="button" data-demo-chapter="2"><span class="demo-ch-num">02</span><span class="demo-ch-title">EU 0% VAT</span></button>
+    <button class="demo-ch-btn" type="button" data-demo-chapter="3"><span class="demo-ch-num">03</span><span class="demo-ch-title">BE 21% + QR</span></button>
+    <button class="demo-ch-btn" type="button" data-demo-chapter="4"><span class="demo-ch-num">04</span><span class="demo-ch-title">Idempotency</span></button>
+    <button class="demo-ch-btn" type="button" data-demo-chapter="5"><span class="demo-ch-num">05</span><span class="demo-ch-title">KBC CSV</span></button>
+    <button class="demo-ch-btn" type="button" data-demo-chapter="6"><span class="demo-ch-num">06</span><span class="demo-ch-title">AI &amp; MCP</span></button>
+    <button class="demo-ch-btn" type="button" data-demo-chapter="7"><span class="demo-ch-num">07</span><span class="demo-ch-title">Renewals</span></button>
   </div>
 
   <div class="demo-stage-grid">
     <div class="demo-pane">
-      <span class="demo-pane-label">Frontend &amp; Business Impact</span>
-      <h2 data-stage-title>Live Architecture Telemetry</h2>
-      <p class="sub" data-stage-sub>Press "Start 5-Min Full-Site Story Mode" for an automated hands-free tour across the entire website, Member Portal, Admin Panel, and Kanban — or click any chapter above.</p>
+      <span class="demo-pane-label">Business Impact</span>
+      <h2 data-stage-title>Live Architecture Health</h2>
+      <p class="sub" data-stage-sub>Press "Run 7-Chapter Demo" to walk through every backend automation live, or click any chapter or layer above.</p>
       <p class="demo-story-copy" data-stage-story></p>
       <div data-stage-media>
         <div class="demo-qr-card">
@@ -717,19 +708,19 @@ admin_page_start('Live Demo Studio & Lab', $actor, 'dev');
       <div class="actions" data-stage-links></div>
     </div>
     <div class="demo-pane">
-      <span class="demo-pane-label">Live Backend Telemetry &amp; Execution Trace</span>
+      <span class="demo-pane-label">Backend Execution Trace</span>
       <ul class="demo-terminal-log" data-stage-log>
         <li>[01] Probing MariaDB, Payment API, n8n, Mailpit, and Read-Only MCP...</li>
       </ul>
       <details class="demo-raw-json">
-        <summary>Inspect raw backend JSON payload</summary>
+        <summary>Raw backend JSON payload</summary>
         <pre class="mono" data-stage-raw>{}</pre>
       </details>
     </div>
   </div>
 
   <div class="demo-stage-footer">
-    <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-prev>&larr; Previous chapter</button>
+    <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-prev>&larr; Previous</button>
     <button class="btn btn-dark-ghost btn-sm" type="button" data-demo-pause disabled>&#9208; Pause</button>
     <button class="btn btn-white btn-sm" type="button" data-demo-next>Next chapter &rarr;</button>
   </div>

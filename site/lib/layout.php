@@ -107,5 +107,5 @@ function page_end(): void
         . '<div><p><strong>LoopCasts BV</strong></p><p>Fietsstraat 12 bus 2, 9000 Gent &middot; VAT BE 0712.345.678</p>'
         . '<p class="fine">&copy; 2026 LoopCasts BV</p></div>'
         . '<div class="actions"><a href="/index.html#courses">Courses</a><a href="/index.html#how-it-works">How it works</a><a href="/index.html#pricing">Pricing</a><a href="/contact.php">Support</a><a href="/members/">Account</a></div>'
-        . '</div></footer><script src="/motion.js" defer></script><script src="/story-tour.js" defer></script></body></html>';
+        . '</div></footer><script src="/motion.js" defer></script></body></html>';
 }

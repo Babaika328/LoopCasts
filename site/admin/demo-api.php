@@ -192,12 +192,12 @@ if ($action === 'chapter') {
             'active_edges'   => ['browser->pay_api', 'pay_api->n8n', 'n8n->db', 'n8n->mailpit', 'n8n->mcp', 'mcp->db', 'n8n->ai'],
             'telemetry'      => [
                 'browser' => ['ok' => true, 'badge' => 'PHP ' . PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION],
-                'pay_api' => ['ok' => $payOk, 'badge' => $msPay . 'ms · Bearer OK'],
-                'n8n'     => ['ok' => $n8nOk, 'badge' => $n8nOk ? ($msN8n . 'ms · Healthy') : 'Check n8n'],
-                'db'      => ['ok' => true, 'badge' => $msDb . 'ms · ' . $orderCount . ' ord / ' . $invCount . ' inv'],
-                'mailpit' => ['ok' => $mpOk, 'badge' => $mpOk ? ($mpTotal . ' emails') : 'Offline'],
-                'mcp'     => ['ok' => $mcpOk, 'badge' => $mcpOk ? ($msMcp . 'ms · Read-Only') : 'Offline'],
-                'ai'      => ['ok' => true, 'badge' => $runtime['label']],
+                'pay_api' => ['ok' => $payOk, 'badge' => $msPay . 'ms · OK'],
+                'n8n'     => ['ok' => $n8nOk, 'badge' => $n8nOk ? ($msN8n . 'ms · OK') : 'Offline'],
+                'db'      => ['ok' => true, 'badge' => $msDb . 'ms · ' . $orderCount . ' ord'],
+                'mailpit' => ['ok' => $mpOk, 'badge' => $mpOk ? ($mpTotal . ' mail') : 'Offline'],
+                'mcp'     => ['ok' => $mcpOk, 'badge' => $mcpOk ? ($msMcp . 'ms · RO') : 'Offline'],
+                'ai'      => ['ok' => true, 'badge' => str_contains($runtime['label'], 'Groq') ? 'Groq · Ready' : 'Local AI'],
             ],
             'frontend_story' => 'Every service in LoopCasts runs in reproducible DDEV containers: PHP ' . PHP_VERSION . ' (replacing legacy EOL PHP 8.1), MariaDB ' . $mariaVer . ', n8n orchestrator, Mailpit SMTP sink, Read-Only MCP, and ' . $runtime['label'] . '.',
             'backend_logs'   => [

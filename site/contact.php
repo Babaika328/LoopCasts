@@ -100,9 +100,8 @@ page_start('Support', true, 'narrow', 'support');
 ?>
 <div class="page-head">
   <h1>Contact support</h1>
-  <p>Questions about an order, VAT invoice, team seats or courses? Send a message directly to our Ghent team.</p>
+  <p>Questions about an order, VAT invoice, team seats or courses? Our Ghent team reviews every message personally.</p>
 </div>
-<div class="mini-dark-banner"><span class="term-dot" aria-hidden="true"></span><span>Ghent support team &middot; Human-reviewed replies &middot; Tracked directly in our queue</span></div>
 
 <?php if ($ticketId !== null): ?>
   <div class="card">

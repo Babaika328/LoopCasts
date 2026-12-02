@@ -82,8 +82,7 @@ admin_page_start('Dashboard', $actor, 'dashboard');
   </div>
   <?php if ($actor['role'] === 'admin' && getenv('APP_ENV') !== 'production'): ?>
     <div class="actions">
-      <button class="btn btn-sm" type="button" data-start-full-tour>&#9654; Launch Story Mode</button>
-      <a class="btn btn-quiet btn-sm" href="/admin/dev.php">Live Demo Studio &rarr;</a>
+      <a class="btn btn-sm" href="/admin/dev.php">Live Demo Studio &rarr;</a>
     </div>
   <?php endif; ?>
 </div>

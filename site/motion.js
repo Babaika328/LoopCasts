@@ -107,28 +107,8 @@
       return !!(ev.target && ev.target.closest && ev.target.closest('header.bar'));
     };
 
-    var tourPointerLock = false;
-    window.addEventListener('loopcasts:tour-pointer', function (ev) {
-      var d = ev && ev.detail ? ev.detail : {};
-      tourPointerLock = !!d.lock;
-      if (d.active && typeof d.x === 'number' && typeof d.y === 'number') {
-        var dvx = d.x - pointer.lastX;
-        var dvy = d.y - pointer.lastY;
-        pointer.lastX = d.x;
-        pointer.lastY = d.y;
-        pointer.vx = Math.max(-24, Math.min(24, pointer.vx * 0.55 + dvx * 0.45));
-        pointer.vy = Math.max(-24, Math.min(24, pointer.vy * 0.55 + dvy * 0.45));
-        pointer.tx = d.x;
-        pointer.ty = d.y;
-        pointer.active = true;
-      } else {
-        pointer.active = false;
-      }
-    });
-
     if (!isMobileTouch) {
       window.addEventListener('pointermove', function (ev) {
-        if (tourPointerLock) { return; }
         if (ev.pointerType === 'touch' || ev.pointerType === 'pen') {
           pointer.active = false;
           return;
@@ -149,8 +129,8 @@
       }, { passive: true });
     }
 
-    document.addEventListener('mouseleave', function () { if (!tourPointerLock) { pointer.active = false; } }, { passive: true });
-    window.addEventListener('blur', function () { if (!tourPointerLock) { pointer.active = false; } }, { passive: true });
+    document.addEventListener('mouseleave', function () { pointer.active = false; }, { passive: true });
+    window.addEventListener('blur', function () { pointer.active = false; }, { passive: true });
 
     var clampVal = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
     var LUT_SIZE = 64;
@@ -158,7 +138,7 @@
     var LUT_SCALE = LUT_SIZE / TWO_PI;
 
     Array.prototype.forEach.call(canvases, function (canvas) {
-      var ctx = canvas.getContext('2d');
+      var ctx = canvas.getContext('2d', { alpha: true, desynchronized: true }) || canvas.getContext('2d');
       if (!ctx) { return; }
       var dark = canvas.getAttribute('data-theme') === 'dark';
       var palette = dark
@@ -166,7 +146,7 @@
         : ['#4285f4', '#ea4335', '#fbbc05', '#34a853', '#4285f4', '#ea4335', '#fbbc05', '#34a853', '#8b5cf6', '#f97316'];
 
       var subtle = canvas.classList.contains('sparkle-subtle');
-      var count = subtle ? (isLowPower ? 60 : 150) : (isLowPower ? 140 : 480);
+      var count = subtle ? (isLowPower ? 36 : 70) : (isLowPower ? 80 : 180);
       var particles = [];
       for (var k = 0; k < count; k++) {
         var gx = ((k * 0.6180339887) % 1);
@@ -195,8 +175,11 @@
       var bubble = { x: 0, y: 0, vx: 0, vy: 0, init: false };
       var lastAnchor = { x: 0, y: 0 };
       var idleBlend = 1;
-      var inView = true;
+      var initRect = canvas.getBoundingClientRect();
+      var inView = initRect.top < (window.innerHeight || 800) + 120 && initRect.bottom > -120;
+      var bufferReleased = false;
       var rafId = 0;
+      var disabled = false;
 
       var updateRect = function () {
         var r = canvas.getBoundingClientRect();
@@ -205,12 +188,24 @@
         rectDirty = false;
       };
 
+      var releaseBuffer = function () {
+        if (bufferReleased) { return; }
+        canvas.width = 1;
+        canvas.height = 1;
+        bufferReleased = true;
+      };
+
       var resize = function () {
-        dpr = isLowPower ? 1 : Math.min(1.5, window.devicePixelRatio || 1);
+        if (disabled || (!reduced && !inView)) {
+          releaseBuffer();
+          return;
+        }
+        dpr = 1;
         w = canvas.clientWidth || (canvas.parentElement ? canvas.parentElement.clientWidth : 0) || 800;
         h = canvas.clientHeight || (canvas.parentElement ? canvas.parentElement.clientHeight : 0) || 500;
-        canvas.width = Math.floor(w * dpr);
-        canvas.height = Math.floor(h * dpr);
+        canvas.width = Math.max(1, Math.floor(w * dpr));
+        canvas.height = Math.max(1, Math.floor(h * dpr));
+        bufferReleased = false;
         updateRect();
         if (!bubble.init) {
           bubble.x = w * 0.56;
@@ -229,7 +224,7 @@
       var slowFrames = 0;
       var criticalSlowFrames = 0;
       var drawStride = 1;
-      var disabled = false;
+      var minFrameMs = isLowPower ? 41 : 27;
       var draw = function (frameTs) {
         rafId = 0;
         if (disabled) { return; }
@@ -237,29 +232,31 @@
         var now = typeof frameTs === 'number' ? frameTs : (window.performance ? window.performance.now() : Date.now());
         if (!reduced && lastDrawMs > 0) {
           var dt = now - lastDrawMs;
-          if (isLowPower && dt < 32) {
+          if (dt < minFrameMs) {
             rafId = window.requestAnimationFrame(draw);
             return;
           }
-          if (drawStride === 1 && dt > 38 && dt < 250) {
+          if (drawStride === 1 && dt > 45 && dt < 250) {
             slowFrames += 1;
-            if (slowFrames >= 20) {
+            if (slowFrames >= 10) {
               drawStride = 2;
               slowFrames = 0;
             }
-          } else if (drawStride === 2 && dt > 56 && dt < 250) {
+          } else if (drawStride === 2 && dt > 55 && dt < 250) {
             criticalSlowFrames += 1;
-            if (criticalSlowFrames >= 25) {
+            if (criticalSlowFrames >= 12) {
               disabled = true;
               canvas.hidden = true;
+              releaseBuffer();
               return;
             }
-          } else if (dt <= 32) {
+          } else if (dt <= 38) {
             slowFrames = 0;
             criticalSlowFrames = 0;
           }
         }
         lastDrawMs = now;
+        if (bufferReleased || canvas.width <= 1) { resize(); }
         if (rectDirty) { updateRect(); }
 
         ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -420,7 +417,9 @@
       };
 
       var startLoop = function () {
-        if (!rafId && inView && !document.hidden) {
+        if (!disabled && !rafId && inView && !document.hidden) {
+          if (bufferReleased || canvas.width <= 1) { resize(); }
+          lastDrawMs = 0;
           rafId = window.requestAnimationFrame(draw);
         }
       };
@@ -438,16 +437,22 @@
           var cObs = new IntersectionObserver(function (entries) {
             entries.forEach(function (entry) {
               inView = entry.isIntersecting;
-              if (inView) { rectDirty = true; startLoop(); } else { stopLoop(); }
+              if (inView) {
+                rectDirty = true;
+                startLoop();
+              } else {
+                stopLoop();
+                releaseBuffer();
+              }
             });
           }, { rootMargin: '120px 0px' });
           cObs.observe(canvas);
         }
         document.addEventListener('visibilitychange', function () {
-          if (document.hidden) { stopLoop(); } else if (inView) { startLoop(); }
+          if (document.hidden) { stopLoop(); releaseBuffer(); } else if (inView) { startLoop(); }
         });
-        window.addEventListener('pagehide', stopLoop, { passive: true });
-        startLoop();
+        window.addEventListener('pagehide', function () { stopLoop(); releaseBuffer(); }, { passive: true });
+        if (inView) { startLoop(); }
       }
     });
   }
@@ -660,198 +665,70 @@
     });
   }
 
-  // 7. Page scroll progress, rAF-interpolated scroll morphing, smooth desktop slide wheel pacing, counters & payment redirects
+  // 7. Lightweight single-rAF scroll progress & subtle scroll scaling (zero continuous rAF loops, zero wheel hijacking)
   var scaleEls = document.querySelectorAll('[data-scroll-scale]');
   var progressBar = document.querySelector('.scroll-progress-bar');
   if (scaleEls.length || progressBar) {
-    if (reduced) {
+    if (reduced || isLowPower || isVeryWeak) {
       Array.prototype.forEach.call(scaleEls, function (el) {
         el.style.setProperty('--scroll-p', '1');
       });
-      document.documentElement.style.setProperty('--page-scroll', '0');
+      if (progressBar) {
+        var barRaf = 0;
+        var updateBarOnly = function () {
+          barRaf = 0;
+          var vh = window.innerHeight || 800;
+          var maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
+          var ratio = Math.max(0, Math.min(1, (window.scrollY || window.pageYOffset || 0) / maxScroll));
+          document.documentElement.style.setProperty('--page-scroll', ratio.toFixed(3));
+        };
+        var kickBar = function () {
+          if (!barRaf) { barRaf = window.requestAnimationFrame(updateBarOnly); }
+        };
+        updateBarOnly();
+        window.addEventListener('scroll', kickBar, { passive: true });
+        window.addEventListener('resize', kickBar, { passive: true });
+      } else {
+        document.documentElement.style.setProperty('--page-scroll', '0');
+      }
     } else {
       var scaleState = Array.prototype.map.call(scaleEls, function (el) {
-        return { el: el, mode: el.getAttribute('data-scroll-scale') || 'card', current: -1, target: 1 };
+        return { el: el, mode: el.getAttribute('data-scroll-scale') || 'card', last: '' };
       });
-      var currentRatio = -1;
-      var targetRatio = 0;
       var scaleRaf = 0;
 
-      var computeScrollTargets = function () {
+      var applyScrollFrame = function () {
+        scaleRaf = 0;
         var vh = window.innerHeight || 800;
         var maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
-        targetRatio = Math.max(0, Math.min(1, (window.scrollY || window.pageYOffset || 0) / maxScroll));
+        var ratio = Math.max(0, Math.min(1, (window.scrollY || window.pageYOffset || 0) / maxScroll));
+        document.documentElement.style.setProperty('--page-scroll', ratio.toFixed(3));
 
         for (var i = 0; i < scaleState.length; i++) {
           var item = scaleState[i];
           var rect = item.el.getBoundingClientRect();
+          if (rect.bottom < -vh || rect.top > vh * 2) { continue; }
           var elCenter = rect.top + rect.height * 0.5;
           var dist = Math.abs(elCenter - vh * 0.5);
-          var plateau = item.mode === 'dark' ? vh * 0.08 : vh * 0.05;
-          var span = item.mode === 'stage' ? vh * 0.56 : (item.mode === 'dark' ? vh * 0.64 : vh * 0.58);
-          var raw = Math.max(0, Math.min(1, 1 - Math.max(0, dist - plateau) / Math.max(200, span)));
-          item.target = raw * raw * (3 - 2 * raw);
-        }
-      };
-
-      var stepScrollScales = function () {
-        scaleRaf = 0;
-        var active = false;
-        if (currentRatio < 0) { currentRatio = targetRatio; }
-        var dr = targetRatio - currentRatio;
-        if (Math.abs(dr) > 0.0005) {
-          currentRatio += dr * 0.16;
-          active = true;
-        } else {
-          currentRatio = targetRatio;
-        }
-        document.documentElement.style.setProperty('--page-scroll', currentRatio.toFixed(4));
-
-        for (var i = 0; i < scaleState.length; i++) {
-          var item = scaleState[i];
-          if (item.current < 0) { item.current = item.target; }
-          var dp = item.target - item.current;
-          if (Math.abs(dp) > 0.0005) {
-            item.current += dp * 0.11;
-            active = true;
-          } else {
-            item.current = item.target;
+          var plateau = item.mode === 'dark' ? vh * 0.14 : vh * 0.1;
+          var span = item.mode === 'stage' ? vh * 0.62 : (item.mode === 'dark' ? vh * 0.72 : vh * 0.65);
+          var raw = Math.max(0, Math.min(1, 1 - Math.max(0, dist - plateau) / Math.max(220, span)));
+          var eased = (raw * raw * (3 - 2 * raw)).toFixed(3);
+          if (eased !== item.last) {
+            item.last = eased;
+            item.el.style.setProperty('--scroll-p', eased);
           }
-          item.el.style.setProperty('--scroll-p', item.current.toFixed(4));
-        }
-
-        if (active) {
-          scaleRaf = window.requestAnimationFrame(stepScrollScales);
         }
       };
 
       var kickScrollScales = function () {
-        computeScrollTargets();
         if (!scaleRaf) {
-          scaleRaf = window.requestAnimationFrame(stepScrollScales);
+          scaleRaf = window.requestAnimationFrame(applyScrollFrame);
         }
       };
-      kickScrollScales();
+      applyScrollFrame();
       window.addEventListener('scroll', kickScrollScales, { passive: true });
       window.addEventListener('resize', kickScrollScales, { passive: true });
-    }
-  }
-
-  // Smooth single-slide desktop wheel pacing on the landing presentation (native scroll on touch/mobile)
-  if (document.documentElement.classList.contains('snap-page') && !reduced && !isCoarse) {
-    var slideNodes = Array.prototype.slice.call(document.querySelectorAll('[data-slide-id]'));
-    var footNode = document.querySelector('.foot-editorial');
-    if (footNode) { slideNodes.push(footNode); }
-
-    if (slideNodes.length > 1) {
-      var tweenRaf = 0;
-      var wheelAccum = 0;
-      var wheelLastTs = 0;
-      var wheelLockUntil = 0;
-
-      var stopSlideTween = function () {
-        if (tweenRaf) {
-          window.cancelAnimationFrame(tweenRaf);
-          tweenRaf = 0;
-        }
-      };
-
-      var animateScrollTo = function (destY, durationMs) {
-        stopSlideTween();
-        var root = document.documentElement;
-        var prevSnap = root.style.scrollSnapType;
-        root.style.scrollSnapType = 'none';
-        var startY = window.scrollY || window.pageYOffset || 0;
-        var deltaY = destY - startY;
-        var startTs = window.performance ? window.performance.now() : Date.now();
-
-        var step = function (now) {
-          var ts = typeof now === 'number' ? now : Date.now();
-          var u = Math.min(1, (ts - startTs) / durationMs);
-          var ease = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
-          window.scrollTo(0, Math.round(startY + deltaY * ease));
-          if (u < 1) {
-            tweenRaf = window.requestAnimationFrame(step);
-          } else {
-            tweenRaf = 0;
-            root.style.scrollSnapType = prevSnap;
-          }
-        };
-        tweenRaf = window.requestAnimationFrame(step);
-      };
-
-      window.addEventListener('pointerdown', stopSlideTween, { passive: true });
-      window.addEventListener('keydown', function (ev) {
-        if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp' || ev.key === 'PageDown' || ev.key === 'PageUp' || ev.key === 'Home' || ev.key === 'End' || ev.key === ' ') {
-          stopSlideTween();
-        }
-      }, { passive: true });
-
-      window.addEventListener('wheel', function (ev) {
-        if (window.innerWidth < 900 || ev.ctrlKey || Math.abs(ev.deltaY) < Math.abs(ev.deltaX)) {
-          return;
-        }
-        var tgt = ev.target;
-        if (tgt && tgt.closest && tgt.closest('input, textarea, select, dialog')) {
-          return;
-        }
-
-        var headerH = 64;
-        var vh = window.innerHeight || 800;
-        var scrollTop = window.scrollY || window.pageYOffset || 0;
-        var maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
-        var viewMid = scrollTop + headerH + (vh - headerH) * 0.5;
-
-        var curIdx = 0;
-        var curTop = 0;
-        var curBottom = vh;
-        for (var s = 0; s < slideNodes.length; s++) {
-          var r = slideNodes[s].getBoundingClientRect();
-          var absTop = scrollTop + r.top;
-          var absBot = absTop + r.height;
-          if (viewMid >= absTop && viewMid <= absBot) {
-            curIdx = s;
-            curTop = absTop;
-            curBottom = absBot;
-            break;
-          }
-          if (absTop <= scrollTop + headerH + 40) {
-            curIdx = s;
-            curTop = absTop;
-            curBottom = absBot;
-          }
-        }
-
-        var dir = ev.deltaY > 0 ? 1 : -1;
-        // Let tall slides (e.g., team + FAQ) scroll naturally inside before advancing
-        var curHeight = curBottom - curTop;
-        if (curHeight > vh - headerH + 36) {
-          if (dir > 0 && scrollTop + vh < curBottom - 18) { return; }
-          if (dir < 0 && scrollTop > curTop - headerH + 18) { return; }
-        }
-
-        var nextIdx = Math.max(0, Math.min(slideNodes.length - 1, curIdx + dir));
-        if (nextIdx === curIdx) { return; }
-
-        ev.preventDefault();
-        var now = window.performance ? window.performance.now() : Date.now();
-        if (now < wheelLockUntil) { return; }
-        if (now - wheelLastTs > 220) { wheelAccum = 0; }
-        wheelLastTs = now;
-        wheelAccum += ev.deltaY;
-        if (Math.abs(wheelAccum) < 28) { return; }
-
-        wheelAccum = 0;
-        wheelLockUntil = now + 640;
-
-        var nextNode = slideNodes[nextIdx];
-        var nextRect = nextNode.getBoundingClientRect();
-        var rawDest = nextNode.classList.contains('foot-editorial')
-          ? Math.max(0, scrollTop + nextRect.bottom - vh)
-          : Math.max(0, scrollTop + nextRect.top - headerH);
-        var dest = Math.min(maxScroll, rawDest);
-        animateScrollTo(dest, 680);
-      }, { passive: false });
     }
   }
 
@@ -1133,19 +1010,24 @@
     };
 
     var pCtx = canvas ? canvas.getContext('2d') : null;
+    var cachedBgGrad = null;
+    var cachedGradW = 0;
+    var cachedGradH = 0;
     var drawDemoFrame = function () {
       if (!pCtx || !canvas) { return; }
       var cw = canvas.width;
       var ch = canvas.height;
-      var u = (elapsed % loopDuration) / loopDuration;
       var phase = elapsed * 1.4;
       var accent = accentColors[activeLessonIdx % accentColors.length];
 
-      pCtx.clearRect(0, 0, cw, ch);
-      var bgGrad = pCtx.createRadialGradient(cw * 0.5, ch * 0.42, 40, cw * 0.5, ch * 0.5, cw * 0.62);
-      bgGrad.addColorStop(0, '#141923');
-      bgGrad.addColorStop(1, '#08090c');
-      pCtx.fillStyle = bgGrad;
+      if (!cachedBgGrad || cachedGradW !== cw || cachedGradH !== ch) {
+        cachedBgGrad = pCtx.createRadialGradient(cw * 0.5, ch * 0.42, 40, cw * 0.5, ch * 0.5, cw * 0.62);
+        cachedBgGrad.addColorStop(0, '#141923');
+        cachedBgGrad.addColorStop(1, '#08090c');
+        cachedGradW = cw;
+        cachedGradH = ch;
+      }
+      pCtx.fillStyle = cachedBgGrad;
       pCtx.fillRect(0, 0, cw, ch);
 
       // Minimalist flowing wave ribbons + 3 glowing nodes
@@ -1195,10 +1077,15 @@
       lastFrameTs = null;
     };
 
+    var playerMinFrameMs = isLowPower ? 50 : 32;
     var tickPlayer = function (ts) {
       playerRaf = 0;
       if (!playing || document.hidden) {
         lastFrameTs = null;
+        return;
+      }
+      if (lastFrameTs !== null && (ts - lastFrameTs) < playerMinFrameMs) {
+        playerRaf = window.requestAnimationFrame(tickPlayer);
         return;
       }
       if (lastFrameTs === null) { lastFrameTs = ts; }
@@ -1269,10 +1156,6 @@
       });
       document.addEventListener('fullscreenchange', syncFsState);
       document.addEventListener('webkitfullscreenchange', syncFsState);
-      window.addEventListener('loopcasts:player-fullscreen', function (ev) {
-        var on = !!(ev && ev.detail && ev.detail.enabled);
-        demoPlayer.classList.toggle('is-fullscreen', on);
-      });
     }
 
     document.addEventListener('visibilitychange', function () {

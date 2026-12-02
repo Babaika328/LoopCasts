@@ -59,9 +59,9 @@
   var totalDelayMs = 0;
   var typeTimer = 0;
   var speeds = [
-    { label: '1x pace', mult: 1.0 },
-    { label: '0.75x slow', mult: 1.45 },
-    { label: '1.5x fast', mult: 0.65 }
+    { label: '1x', mult: 1.0 },
+    { label: '0.75x', mult: 1.45 },
+    { label: '1.5x', mult: 0.65 }
   ];
   var chapterBaseMs = { 1: 7000, 2: 8500, 3: 8500, 4: 8000, 5: 9000, 6: 9500, 7: 8500 };
   var speedIdx = 0;
@@ -106,7 +106,7 @@
     Array.prototype.forEach.call(prevBtns, function (btn) { btn.disabled = busy; });
     if (startBtn) {
       startBtn.disabled = busy;
-      startBtn.textContent = autoPlaying ? 'Restart 7-Chapter Story' : 'Run 7-Chapter Backend Story';
+      startBtn.textContent = autoPlaying ? '\u21BA Restart Demo' : '\u25B6 Run 7-Chapter Demo';
     }
     if (speedBtn) {
       speedBtn.textContent = speeds[speedIdx].label;
@@ -328,14 +328,14 @@
     if (currentChapter >= TOTAL_CHAPTERS) {
       autoPlaying = false;
       setProgress(100);
-      setCountdownText('Completed (7/7)');
-      setStatus('COMPLETE · Inspect live records or click Clean Demo Data', 'playing');
+      setCountdownText('Done (7/7)');
+      setStatus('COMPLETE · 7/7', 'playing');
       updateControls();
       return;
     }
     var base = chapterBaseMs[currentChapter] || 8000;
     var delay = Math.round(base * speeds[speedIdx].mult);
-    setStatus('PLAYING · Chapter ' + currentChapter + ' of ' + TOTAL_CHAPTERS, 'playing');
+    setStatus('PLAYING · ' + currentChapter + '/' + TOTAL_CHAPTERS, 'playing');
     startCountdown(delay);
   }
 
@@ -346,8 +346,8 @@
     currentChapter = ch;
     markChapterButtons(ch);
     setProgress(((ch - 0.6) / TOTAL_CHAPTERS) * 100);
-    setCountdownText('Running Ch ' + ch + '...');
-    setStatus('RUNNING · Executing live Chapter ' + ch + ' / ' + TOTAL_CHAPTERS, 'busy');
+    setCountdownText('Ch ' + ch + '...');
+    setStatus('RUNNING · Ch ' + ch, 'busy');
     updateControls();
 
     postDemoApi({ action: 'chapter', chapter: ch }).then(function (data) {
@@ -366,15 +366,15 @@
       if (autoPlaying) {
         scheduleNext();
       } else {
-        setCountdownText('Chapter ' + ch + ' done');
-        setStatus('READY · Chapter ' + ch + ' verified live (' + data.duration_ms + 'ms)', 'playing');
+        setCountdownText('Ch ' + ch + ' done');
+        setStatus('READY · Ch ' + ch + ' (' + data.duration_ms + 'ms)', 'playing');
       }
       updateControls();
     }).catch(function () {
       busy = false;
       autoPlaying = false;
       setCountdownText('Offline');
-      setStatus('Network error calling /admin/demo-api.php', 'paused');
+      setStatus('Network error', 'paused');
       updateControls();
     });
   }
@@ -395,10 +395,10 @@
       if (paused) {
         stopCountdown();
         var secsLeft = Math.max(1, Math.ceil(remainingMs / 1000));
-        setStatus('PAUSED · Chapter ' + currentChapter + ' held — click Resume', 'paused');
-        setCountdownText('PAUSED (' + secsLeft + 's left)');
+        setStatus('PAUSED · Ch ' + currentChapter, 'paused');
+        setCountdownText('PAUSED (' + secsLeft + 's)');
       } else {
-        setStatus('PLAYING · Resuming Chapter ' + currentChapter, 'playing');
+        setStatus('PLAYING · ' + currentChapter + '/' + TOTAL_CHAPTERS, 'playing');
         startCountdown(Math.max(1200, remainingMs));
       }
       updateControls();
@@ -430,7 +430,7 @@
       autoPlaying = false;
       paused = false;
       stopCountdown();
-      setStatus('CLEANING · Removing synthetic @demo.test rows & emails...', 'busy');
+      setStatus('CLEANING...', 'busy');
       setCountdownText('Cleaning...');
       postDemoApi({ action: 'cleanup' }).then(function (data) {
         if (data && data.ok) {
@@ -439,7 +439,7 @@
           setProgress(0);
           markChapterButtons(0);
           setCountdownText('Clean');
-          setStatus('READY · ' + (data.message || 'Demo rows cleaned'), 'playing');
+          setStatus('READY · Clean', 'playing');
         } else {
           setStatus((data && data.error) || 'Cleanup failed', 'paused');
         }
