@@ -146,7 +146,7 @@
         : ['#4285f4', '#ea4335', '#fbbc05', '#34a853', '#4285f4', '#ea4335', '#fbbc05', '#34a853', '#8b5cf6', '#f97316'];
 
       var subtle = canvas.classList.contains('sparkle-subtle');
-      var count = subtle ? (isLowPower ? 36 : 70) : (isLowPower ? 80 : 180);
+      var count = subtle ? (isLowPower ? 50 : 120) : (isLowPower ? 120 : 320);
       var particles = [];
       for (var k = 0; k < count; k++) {
         var gx = ((k * 0.6180339887) % 1);
@@ -224,7 +224,7 @@
       var slowFrames = 0;
       var criticalSlowFrames = 0;
       var drawStride = 1;
-      var minFrameMs = isLowPower ? 41 : 27;
+      var minFrameMs = isLowPower ? 33 : 16;
       var draw = function (frameTs) {
         rafId = 0;
         if (disabled) { return; }
@@ -665,70 +665,197 @@
     });
   }
 
-  // 7. Lightweight single-rAF scroll progress & subtle scroll scaling (zero continuous rAF loops, zero wheel hijacking)
+  // 7. Page scroll progress, smooth rAF-interpolated scroll morphing & desktop single-slide wheel pacing (optimized GPU-only)
   var scaleEls = document.querySelectorAll('[data-scroll-scale]');
   var progressBar = document.querySelector('.scroll-progress-bar');
   if (scaleEls.length || progressBar) {
-    if (reduced || isLowPower || isVeryWeak) {
+    if (reduced || isVeryWeak) {
       Array.prototype.forEach.call(scaleEls, function (el) {
         el.style.setProperty('--scroll-p', '1');
       });
-      if (progressBar) {
-        var barRaf = 0;
-        var updateBarOnly = function () {
-          barRaf = 0;
-          var vh = window.innerHeight || 800;
-          var maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
-          var ratio = Math.max(0, Math.min(1, (window.scrollY || window.pageYOffset || 0) / maxScroll));
-          document.documentElement.style.setProperty('--page-scroll', ratio.toFixed(3));
-        };
-        var kickBar = function () {
-          if (!barRaf) { barRaf = window.requestAnimationFrame(updateBarOnly); }
-        };
-        updateBarOnly();
-        window.addEventListener('scroll', kickBar, { passive: true });
-        window.addEventListener('resize', kickBar, { passive: true });
-      } else {
-        document.documentElement.style.setProperty('--page-scroll', '0');
-      }
+      document.documentElement.style.setProperty('--page-scroll', '0');
     } else {
       var scaleState = Array.prototype.map.call(scaleEls, function (el) {
-        return { el: el, mode: el.getAttribute('data-scroll-scale') || 'card', last: '' };
+        return { el: el, mode: el.getAttribute('data-scroll-scale') || 'card', current: -1, target: 1 };
       });
+      var currentRatio = -1;
+      var targetRatio = 0;
       var scaleRaf = 0;
 
-      var applyScrollFrame = function () {
-        scaleRaf = 0;
+      var computeScrollTargets = function () {
         var vh = window.innerHeight || 800;
         var maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
-        var ratio = Math.max(0, Math.min(1, (window.scrollY || window.pageYOffset || 0) / maxScroll));
-        document.documentElement.style.setProperty('--page-scroll', ratio.toFixed(3));
+        targetRatio = Math.max(0, Math.min(1, (window.scrollY || window.pageYOffset || 0) / maxScroll));
 
         for (var i = 0; i < scaleState.length; i++) {
           var item = scaleState[i];
           var rect = item.el.getBoundingClientRect();
-          if (rect.bottom < -vh || rect.top > vh * 2) { continue; }
           var elCenter = rect.top + rect.height * 0.5;
           var dist = Math.abs(elCenter - vh * 0.5);
-          var plateau = item.mode === 'dark' ? vh * 0.14 : vh * 0.1;
-          var span = item.mode === 'stage' ? vh * 0.62 : (item.mode === 'dark' ? vh * 0.72 : vh * 0.65);
-          var raw = Math.max(0, Math.min(1, 1 - Math.max(0, dist - plateau) / Math.max(220, span)));
-          var eased = (raw * raw * (3 - 2 * raw)).toFixed(3);
-          if (eased !== item.last) {
-            item.last = eased;
-            item.el.style.setProperty('--scroll-p', eased);
+          var plateau = item.mode === 'dark' ? vh * 0.08 : vh * 0.05;
+          var span = item.mode === 'stage' ? vh * 0.56 : (item.mode === 'dark' ? vh * 0.64 : vh * 0.58);
+          var raw = Math.max(0, Math.min(1, 1 - Math.max(0, dist - plateau) / Math.max(200, span)));
+          item.target = raw * raw * (3 - 2 * raw);
+        }
+      };
+
+      var stepScrollScales = function () {
+        scaleRaf = 0;
+        var active = false;
+        if (currentRatio < 0) { currentRatio = targetRatio; }
+        var dr = targetRatio - currentRatio;
+        if (Math.abs(dr) > 0.001) {
+          currentRatio += dr * 0.18;
+          active = true;
+        } else {
+          currentRatio = targetRatio;
+        }
+        document.documentElement.style.setProperty('--page-scroll', currentRatio.toFixed(4));
+
+        for (var i = 0; i < scaleState.length; i++) {
+          var item = scaleState[i];
+          if (item.current < 0) { item.current = item.target; }
+          var dp = item.target - item.current;
+          if (Math.abs(dp) > 0.001) {
+            item.current += dp * 0.13;
+            active = true;
+          } else {
+            item.current = item.target;
           }
+          item.el.style.setProperty('--scroll-p', item.current.toFixed(4));
+        }
+
+        if (active) {
+          scaleRaf = window.requestAnimationFrame(stepScrollScales);
         }
       };
 
       var kickScrollScales = function () {
+        computeScrollTargets();
         if (!scaleRaf) {
-          scaleRaf = window.requestAnimationFrame(applyScrollFrame);
+          scaleRaf = window.requestAnimationFrame(stepScrollScales);
         }
       };
-      applyScrollFrame();
+      kickScrollScales();
       window.addEventListener('scroll', kickScrollScales, { passive: true });
       window.addEventListener('resize', kickScrollScales, { passive: true });
+    }
+  }
+
+  // Smooth single-slide desktop wheel pacing on the landing presentation (native scroll on touch/mobile/very weak PCs)
+  if (document.documentElement.classList.contains('snap-page') && !reduced && !isCoarse && !isVeryWeak) {
+    var slideNodes = Array.prototype.slice.call(document.querySelectorAll('[data-slide-id]'));
+    var footNode = document.querySelector('.foot-editorial');
+    if (footNode) { slideNodes.push(footNode); }
+
+    if (slideNodes.length > 1) {
+      var tweenRaf = 0;
+      var wheelAccum = 0;
+      var wheelLastTs = 0;
+      var wheelLockUntil = 0;
+
+      var stopSlideTween = function () {
+        if (tweenRaf) {
+          window.cancelAnimationFrame(tweenRaf);
+          tweenRaf = 0;
+        }
+      };
+
+      var animateScrollTo = function (destY, durationMs) {
+        stopSlideTween();
+        var root = document.documentElement;
+        var prevSnap = root.style.scrollSnapType;
+        root.style.scrollSnapType = 'none';
+        var startY = window.scrollY || window.pageYOffset || 0;
+        var deltaY = destY - startY;
+        var startTs = window.performance ? window.performance.now() : Date.now();
+
+        var step = function (now) {
+          var ts = typeof now === 'number' ? now : Date.now();
+          var u = Math.min(1, (ts - startTs) / durationMs);
+          var ease = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+          window.scrollTo(0, Math.round(startY + deltaY * ease));
+          if (u < 1) {
+            tweenRaf = window.requestAnimationFrame(step);
+          } else {
+            tweenRaf = 0;
+            root.style.scrollSnapType = prevSnap;
+          }
+        };
+        tweenRaf = window.requestAnimationFrame(step);
+      };
+
+      window.addEventListener('pointerdown', stopSlideTween, { passive: true });
+      window.addEventListener('keydown', function (ev) {
+        if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp' || ev.key === 'PageDown' || ev.key === 'PageUp' || ev.key === 'Home' || ev.key === 'End' || ev.key === ' ') {
+          stopSlideTween();
+        }
+      }, { passive: true });
+
+      window.addEventListener('wheel', function (ev) {
+        if (window.innerWidth < 900 || ev.ctrlKey || Math.abs(ev.deltaY) < Math.abs(ev.deltaX)) {
+          return;
+        }
+        var tgt = ev.target;
+        if (tgt && tgt.closest && tgt.closest('input, textarea, select, dialog')) {
+          return;
+        }
+
+        var headerH = 64;
+        var vh = window.innerHeight || 800;
+        var scrollTop = window.scrollY || window.pageYOffset || 0;
+        var maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
+        var viewMid = scrollTop + headerH + (vh - headerH) * 0.5;
+
+        var curIdx = 0;
+        var curTop = 0;
+        var curBottom = vh;
+        for (var s = 0; s < slideNodes.length; s++) {
+          var r = slideNodes[s].getBoundingClientRect();
+          var absTop = scrollTop + r.top;
+          var absBot = absTop + r.height;
+          if (viewMid >= absTop && viewMid <= absBot) {
+            curIdx = s;
+            curTop = absTop;
+            curBottom = absBot;
+            break;
+          }
+          if (absTop <= scrollTop + headerH + 40) {
+            curIdx = s;
+            curTop = absTop;
+            curBottom = absBot;
+          }
+        }
+
+        var dir = ev.deltaY > 0 ? 1 : -1;
+        var curHeight = curBottom - curTop;
+        if (curHeight > vh - headerH + 36) {
+          if (dir > 0 && scrollTop + vh < curBottom - 18) { return; }
+          if (dir < 0 && scrollTop > curTop - headerH + 18) { return; }
+        }
+
+        var nextIdx = Math.max(0, Math.min(slideNodes.length - 1, curIdx + dir));
+        if (nextIdx === curIdx) { return; }
+
+        ev.preventDefault();
+        var now = window.performance ? window.performance.now() : Date.now();
+        if (now < wheelLockUntil) { return; }
+        if (now - wheelLastTs > 220) { wheelAccum = 0; }
+        wheelLastTs = now;
+        wheelAccum += ev.deltaY;
+        if (Math.abs(wheelAccum) < 28) { return; }
+
+        wheelAccum = 0;
+        wheelLockUntil = now + 640;
+
+        var nextNode = slideNodes[nextIdx];
+        var nextRect = nextNode.getBoundingClientRect();
+        var rawDest = nextNode.classList.contains('foot-editorial')
+          ? Math.max(0, scrollTop + nextRect.bottom - vh)
+          : Math.max(0, scrollTop + nextRect.top - headerH);
+        var dest = Math.min(maxScroll, rawDest);
+        animateScrollTo(dest, 680);
+      }, { passive: false });
     }
   }
 

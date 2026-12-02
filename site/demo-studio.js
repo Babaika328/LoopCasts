@@ -47,6 +47,67 @@
   var currentChapter = 1;
   var busy = false;
   var completed = {};
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var panes = studio.querySelectorAll('.demo-pane');
+  var typeRaf = 0;
+  var fullStoryText = '';
+
+  function finishTypingNow() {
+    if (typeRaf) {
+      window.cancelAnimationFrame(typeRaf);
+      typeRaf = 0;
+    }
+    if (storyEl && fullStoryText) {
+      storyEl.textContent = fullStoryText;
+    }
+  }
+
+  function typeStorySmooth(text) {
+    if (typeRaf) {
+      window.cancelAnimationFrame(typeRaf);
+      typeRaf = 0;
+    }
+    if (!storyEl) { return; }
+    fullStoryText = String(text || '');
+    if (reduced || !fullStoryText.length) {
+      storyEl.textContent = fullStoryText;
+      return;
+    }
+    clearEl(storyEl);
+    var textNode = document.createTextNode('');
+    var caret = document.createElement('span');
+    caret.className = 'demo-type-cursor';
+    caret.setAttribute('aria-hidden', 'true');
+    storyEl.appendChild(textNode);
+    storyEl.appendChild(caret);
+
+    var startTs = window.performance ? window.performance.now() : Date.now();
+    var charsPerSec = 78;
+    var step = function (now) {
+      var ts = typeof now === 'number' ? now : Date.now();
+      var count = Math.min(fullStoryText.length, Math.floor(((ts - startTs) / 1000) * charsPerSec));
+      textNode.nodeValue = fullStoryText.slice(0, count);
+      if (count < fullStoryText.length) {
+        typeRaf = window.requestAnimationFrame(step);
+      } else {
+        typeRaf = 0;
+        caret.classList.add('is-done');
+      }
+    };
+    typeRaf = window.requestAnimationFrame(step);
+  }
+
+  if (storyEl) {
+    storyEl.addEventListener('click', finishTypingNow);
+  }
+
+  function pulsePanes() {
+    if (reduced || !panes.length) { return; }
+    Array.prototype.forEach.call(panes, function (p) { p.classList.remove('is-updating'); });
+    window.requestAnimationFrame(function () {
+      Array.prototype.forEach.call(panes, function (p) { p.classList.add('is-updating'); });
+    });
+  }
 
   function clearEl(el) {
     if (!el) { return; }
@@ -155,9 +216,10 @@
   }
 
   function renderChapterData(data) {
+    pulsePanes();
     if (titleEl) { titleEl.textContent = data.title || 'Step complete'; }
     if (subEl) { subEl.textContent = data.subtitle || ''; }
-    if (storyEl) { storyEl.textContent = String(data.frontend_story || ''); }
+    typeStorySmooth(data.frontend_story || '');
     if (msEl) { msEl.textContent = (data.duration_ms || 0) + ' ms'; }
 
     clearEl(mediaEl);

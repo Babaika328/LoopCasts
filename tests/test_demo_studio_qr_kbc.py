@@ -200,18 +200,17 @@ def test_demo_api_rbac_csrf_kbc_matcher_and_all_7_story_chapters():
         assert marker in dev_html, f"Missing {marker!r} on /admin/dev.php"
     assert not re.search(r"\sstyle=", dev_html) and "<style" not in dev_html
 
-    # Verify static pulsing clock, bottom footer, weak-PC GPU/RAM/scroll optimizations, and full Story Mode removal
+    # Verify static pulsing clock, bottom footer, GPU/RAM optimizations, smooth Demo Studio typing, and full Story Mode removal
     assert not (ROOT / "site/story-tour.js").exists()
     assert "story-tour.js" not in (ROOT / "site/index.html").read_text(encoding="utf-8")
     css_txt = (ROOT / "site/style.css").read_text(encoding="utf-8")
     assert "animation: iconClockBreathe 3.2s" in css_txt
-    assert ".demo-stage-footer" in css_txt and ".demo-step-counter" in css_txt
+    assert ".demo-stage-footer" in css_txt and ".demo-step-counter" in css_txt and ".demo-type-cursor" in css_txt
     assert "backdrop-filter" not in css_txt
-    assert "scroll-snap-type: y mandatory" not in css_txt
     assert ".tour-cursor" not in css_txt
     motion_js = (ROOT / "site/motion.js").read_text(encoding="utf-8")
     assert "releaseBuffer" in motion_js and "minFrameMs" in motion_js
-    assert "animateScrollTo" not in motion_js and "loopcasts:tour-pointer" not in motion_js
+    assert "loopcasts:tour-pointer" not in motion_js
     assert (ROOT / "secret/run-moo.py").is_file() and not (ROOT / "easter-egg").exists()
 
     # Dashboard shows Live Demo Studio for admin, hidden for staff
