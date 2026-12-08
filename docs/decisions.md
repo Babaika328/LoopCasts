@@ -18,8 +18,10 @@ Each one has the same shape: a trigger, data, a rule, an action, and a lot of re
 | Access after payment | Accounts typed by hand in phpMyAdmin (5 minutes), passwords mailed in plain text | The site creates the account and mails a one-time link to choose a password | About 9% of tickets are "paid but no login" |
 | Password reset | About 23% of tickets, and the old process did not check who was asking | A one-time link, valid 2 hours, only a hash stored | A standard mechanism, no human step |
 | Ended subscriptions still working (123) | Switching them off was the step that slipped | The end date is checked on every visit | No scheduled job is needed. This one is solved by design |
-| Alerts, tests, backup check | Failures were silent, backups never restored | Error workflow mails a human, 120+ automatic tests, a backup that proves it can be restored | "Nothing fails silently" |
-| Support triage with AI | 497 tickets, 21.8 hours to a first answer, 65 never answered | AI classifies and drafts, a person approves in the admin panel | Free text in two languages, subjects often wrong: keyword rules are not enough. The AI never sends |
+| Alerts, tests, backup check | Failures were silent, backups never restored | Error workflow mails a human, 197 automatic tests across 14 suites, a backup that proves it can be restored | "Nothing fails silently" |
+| Renewal reminders | 80–100 renewal emails chased by hand every month | Daily `08:00` n8n workflow emails members expiring within 14 days using an atomic `renewal_reminded_until` claim | One reminder per period, zero manual list-building |
+| Bank transfer QR & KBC reconciliation | 66% of KBC transfers lacked a usable reference; Friday matching took hours | Pure offline Belgian EPC SEPA QR codes on invoices/checkout + KBC CSV Mod-97 OGM matcher in Admin Demo Lab | Catches 1-digit typos mathematically and matches valid transfers automatically |
+| Support triage with AI | 497 tickets, 21.8 hours to a first answer, 65 never answered | AI classifies and drafts via Read-Only MCP, a person approves in the admin Kanban/ticket view | Free text in NL/EN/FR, subjects often wrong: keyword rules alone are not enough. The AI never sends |
 
 ## 2. Built, but not an automation
 The members area, profile and admin panel are screens, not workflows. They exist because moving from Excel to a database
@@ -31,7 +33,7 @@ step, and keep a record of who did what.
 - **Team seats** (about 7% of tickets). Stays as a ticket with an AI draft. A full seat manager is a big feature for a small share.
 - **Invoices as PDF.** The invoice is shown as a printable page. A real company would buy an invoicing service that also sends Peppol invoices; we cannot open a live account for a case company.
 - **The 54 hand-copied course pages.** A real pain for Tom, but outside the order-to-cash chain. Roadmap.
-- **Caption generation for the videos** and **renewal reminders.** Reasonable, cheap to add later; the reminder is the first to build if time allows.
+- **Caption generation for the videos.** Reasonable, cheap to add later when real video hosting is connected.
 - **The old Excel files.** Kept as an archive, not migrated. The 1,961 old accounts have MD5 passwords and need their own migration plan.
 - **The real payment provider.** Simulated, following the documented behaviour, because a case company cannot have a live account.
 - **AI sending replies on its own.** Never. A person approves every reply.

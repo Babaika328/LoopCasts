@@ -13,7 +13,7 @@ It replaces manual spreadsheets, Friday bank-transfer matching, phpMyAdmin MD5 a
 | **Public Website & Storefront** | Minimalist responsive website with filterable course catalogue, interactive 4-step automation walkthrough, live VAT preview (`21%` BE vs `0%` EU B2B reverse charge), and Mollie-compatible hosted checkout simulator. | `site/index.html`, `site/order.php`, `site/pay/` |
 | **Order-to-Cash Pipeline** | Event-driven n8n workflow triggered by ID-only webhooks with fetch-to-confirm Bearer verification, `UNIQUE(payment_id)` idempotency, transactional gap-free Belgian invoicing (`create_invoice`), Belgian Mod-97 OGM/VCS payment references, and single-send email locking. | `n8n/workflows/payment-paid-to-order.json`, `db/schema.sql`, `site/lib/invoice.php` |
 | **Member Portal & Privacy** | bcrypt authentication, single-use SHA-256 password setup/reset tokens, interactive course video library (with per-course unlock upsell), printable VAT invoices with scannable **Belgian EPC SEPA QR** codes, readable HTML/JSON GDPR export, and public support form. | `site/members/`, `site/lib/qr.php`, `site/contact.php` |
-| **Role-Based Admin Panel & Live Demo Studio** | `staff` / `admin` RBAC, 5-KPI dashboard with actionable **Needs Attention** queue, searchable Orders/Members/Invoices, CSV revenue export, full Audit Log, **Friday KBC Bank CSV OGM Mod-97 Matcher**, and a dark-editorial **Live Demo Studio** with 7-chapter automated Story Mode, live Architecture Telemetry Map, and Cross-Page Frontend Tour. | `site/admin/`, `site/admin/dev.php`, `site/admin/demo-api.php`, `site/lib/kbc_matcher.php` |
+| **Role-Based Admin Panel & Live Demo Studio** | `staff` / `admin` RBAC, 5-KPI dashboard with actionable **Needs Attention** queue, searchable Orders/Members/Invoices, CSV revenue export, full Audit Log, **Friday KBC Bank CSV OGM Mod-97 Matcher**, and a compact matte-black **Live Demo Studio** with 7 manual step-by-step backend walkthroughs, live stack status rail, and EPC SEPA QR lab. | `site/admin/`, `site/admin/dev.php`, `site/admin/demo-api.php`, `site/lib/kbc_matcher.php` |
 | **AI Support Triage, Kanban & MCP** | 3 isolated Hermes profiles (`triage`, `writer`, `finance`) + Groq inference backed by a strict **Read-Only JSON-RPC MCP** server (`/api/mcp.php`, zero PII, mutation refusal `-32601`), deterministic phishing/prompt-injection guardrails, and human-in-the-loop Kanban approval. | `site/api/mcp.php`, `site/admin/kanban.php`, `hermes/`, `n8n/workflows/support-triage.json` |
 | **Scheduled Ops & CI Guardrails** | Daily `08:00` renewal reminders (atomic claim lock), weekly Monday `09:00` PHP/MariaDB/n8n EOL watchdog, global `Error Trigger` alerting, MOO Mod-97 verification, and automated GitHub Actions CI. | `n8n/workflows/`, `scripts/check-versions.py`, `secret/`, `.github/workflows/ci.yml` |
 
@@ -65,7 +65,7 @@ bash setup.sh
 ```bash
 bash start.sh                                  # Start DDEV + n8n and verify health
 bash check.sh                                  # Fast 9-point stack health check
-bash test.sh                                   # Full end-to-end pytest suite (--fast skips n8n waits)
+bash test.sh                                   # Full 197-test end-to-end pytest suite (--fast skips n8n waits)
 bash stop.sh                                   # Stop containers while keeping database & n8n data
 bash backup.sh                                 # Dump MariaDB backup and verify restore
 bash reset-demo.sh                             # Clear temporary test rows before a live demo
@@ -89,5 +89,6 @@ By default, triage and Finance AI work **completely offline** using a determinis
 ## Documentation
 
 - **[Architecture, Automations & Defence Guide (`docs/architecture-and-defense.md`)](docs/architecture-and-defense.md)** — Deep dive into every subsystem (Payments, MCP, Hermes + Groq AI, n8n schedules, failure handling, and why each tool in the stack was chosen).
+- **[Scope & Automation Decisions (`docs/decisions.md`)](docs/decisions.md)** — Evidence-based table of what was automated, what was kept human-led, and why.
 - **[Fresh Machine Setup Guide (`docs/new_machine.md`)](docs/new_machine.md)** — Step-by-step migration & credential setup checklist.
 - **[Pre-Build Analysis (`pre-build-plan.md`)](pre-build-plan.md)** — Baseline evidence, scope decisions, and opportunity log.
