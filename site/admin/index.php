@@ -82,6 +82,10 @@ admin_page_start('Dashboard', $actor, 'dashboard');
   </div>
   <?php if ($actor['role'] === 'admin' && getenv('APP_ENV') !== 'production'): ?>
     <div class="actions">
+      <a class="btn btn-quiet btn-sm" href="https://loopcasts.ddev.site:8026" target="_blank" rel="noopener">Mailpit &nearr;</a>
+      <a class="btn btn-quiet btn-sm" href="https://loopcasts.ddev.site:8037" target="_blank" rel="noopener">Database &nearr;</a>
+      <a class="btn btn-quiet btn-sm" href="http://localhost:5678" target="_blank" rel="noopener">n8n &nearr;</a>
+      <a class="btn btn-quiet btn-sm" href="http://127.0.0.1:9119" target="_blank" rel="noopener">Hermes &nearr;</a>
       <a class="btn btn-sm" href="/admin/dev.php">Live Demo Studio &rarr;</a>
     </div>
   <?php endif; ?>

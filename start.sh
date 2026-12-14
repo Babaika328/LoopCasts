@@ -22,5 +22,14 @@ echo
 bash check.sh || true
 
 echo
-echo "Site:  https://loopcasts.ddev.site"
-echo "n8n:   http://localhost:5678"
+echo "=== LoopCasts Local URLs ==="
+echo "  Website:        https://loopcasts.ddev.site"
+echo "  Admin Panel:    https://loopcasts.ddev.site/admin/        (admin: 1/1 · staff: 3/3)"
+echo "  Demo Studio:    https://loopcasts.ddev.site/admin/dev.php"
+echo "  Support Kanban: https://loopcasts.ddev.site/admin/kanban.php"
+echo "  Member Portal:  https://loopcasts.ddev.site/members/      (member: 2/2)"
+echo "  Mailpit Inbox:  https://loopcasts.ddev.site:8026"
+echo "  Database (PMA): https://loopcasts.ddev.site:8037"
+echo "  n8n Workflows:  http://localhost:5678"
+echo "  Hermes UI:      http://127.0.0.1:9119                     (optional: hermes dashboard)"
+echo "  Read-Only MCP:  https://loopcasts.ddev.site/api/mcp.php   (POST JSON-RPC + Bearer)"

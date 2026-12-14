@@ -54,6 +54,7 @@ bash setup.sh
 | **Admin Panel & Demo Lab** | `https://loopcasts.ddev.site/admin/` | Kanban at `/admin/kanban.php`, Demo Lab at `/admin/dev.php` |
 | **Member Portal** | `https://loopcasts.ddev.site/members/` | Video library, invoices, GDPR export |
 | **Mailpit Inbox** | `https://loopcasts.ddev.site:8026` | Captures all local transactional & alert emails |
+| **Database (phpMyAdmin)** | `https://loopcasts.ddev.site:8037` | Direct MariaDB browser (tables, rows, `create_invoice`) |
 | **n8n Workflows** | `http://localhost:5678` | Webhooks, schedules, execution history |
 | **Hermes Dashboard** *(optional)* | `http://127.0.0.1:9119` | Native Hermes profiles (`triage`, `writer`, `finance`) & board |
 | **Dev Logins** *(seeded by `setup.sh`)* | **`1` / `1`** (Admin) · **`2` / `2`** (Member) · **`3` / `3`** (Staff) | Re-seed anytime: `ddev exec php cli/create-admin.php --seed-dev` |

@@ -39,10 +39,15 @@ bash check.sh
 
 echo
 echo "=== Setup complete ==="
-echo "Site:         https://loopcasts.ddev.site"
-echo "Admin panel:  https://loopcasts.ddev.site/admin/   (admin: 1/1 · staff: 3/3)"
-echo "Member area:  https://loopcasts.ddev.site/members/ (member: 2/2)"
-echo "n8n UI:       http://localhost:5678"
+echo "  Website:        https://loopcasts.ddev.site"
+echo "  Admin Panel:    https://loopcasts.ddev.site/admin/        (admin: 1/1 · staff: 3/3)"
+echo "  Demo Studio:    https://loopcasts.ddev.site/admin/dev.php"
+echo "  Support Kanban: https://loopcasts.ddev.site/admin/kanban.php"
+echo "  Member Portal:  https://loopcasts.ddev.site/members/      (member: 2/2)"
+echo "  Mailpit Inbox:  https://loopcasts.ddev.site:8026"
+echo "  Database (PMA): https://loopcasts.ddev.site:8037"
+echo "  n8n Workflows:  http://localhost:5678"
+echo "  Hermes UI:      http://127.0.0.1:9119                     (optional: hermes dashboard)"
 echo
 echo "First time on this machine? Finish n8n in 2 minutes:"
 echo "  1. Open http://localhost:5678 and create your local owner account."

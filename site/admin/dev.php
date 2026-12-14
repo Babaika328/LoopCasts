@@ -617,6 +617,7 @@ admin_page_start('Live Demo Studio & Lab', $actor, 'dev');
     </div>
     <div class="demo-head-tools">
       <a class="demo-ext-link" href="https://loopcasts.ddev.site:8026" target="_blank" rel="noopener">Mailpit &nearr;</a>
+      <a class="demo-ext-link" href="https://loopcasts.ddev.site:8037" target="_blank" rel="noopener">Database &nearr;</a>
       <a class="demo-ext-link" href="http://localhost:5678" target="_blank" rel="noopener">n8n &nearr;</a>
       <a class="demo-ext-link" href="http://127.0.0.1:9119" target="_blank" rel="noopener">Hermes &nearr;</a>
       <button class="demo-clean-btn" type="button" data-demo-clean>Clean demo data</button>
