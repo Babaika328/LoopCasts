@@ -5,7 +5,8 @@ require_once __DIR__ . '/../lib/ai_triage.php';
 
 $actor = require_staff();
 $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
-$fromKanban = (($_GET['from'] ?? $_POST['from'] ?? '') === 'kanban');
+[$backHref, $backLabel, $fromKey] = admin_back_link('/admin/tickets.php', 'Back to tickets');
+$fromQs = $fromKey !== '' ? '&from=' . urlencode($fromKey) : '';
 $pdo = db();
 
 $loadTicket = static function (int $ticketId) use ($pdo): ?array {
@@ -19,9 +20,10 @@ if (!$ticket) {
     http_response_code(404);
     admin_page_start('Ticket not found', $actor, 'tickets');
     echo '<p class="back-row">'
-        . ($fromKanban
-            ? '<a class="btn btn-quiet btn-sm" href="/admin/kanban.php">&larr; Back to Kanban</a><a class="btn btn-quiet btn-sm" href="/admin/tickets.php">Tickets list</a>'
-            : '<a class="btn btn-quiet btn-sm" href="/admin/tickets.php">&larr; Back to tickets</a><a class="btn btn-quiet btn-sm" href="/admin/kanban.php">Open Kanban board</a>')
+        . '<a class="btn btn-quiet btn-sm" href="' . e($backHref) . '">&larr; ' . e($backLabel) . '</a>'
+        . ($fromKey === 'kanban'
+            ? '<a class="btn btn-quiet btn-sm" href="/admin/tickets.php">Tickets list</a>'
+            : '<a class="btn btn-quiet btn-sm" href="/admin/kanban.php">Open Kanban board</a>')
         . '</p>'
         . '<div class="card"><h1 class="h1-small">Ticket not found</h1><p class="sub">No ticket matches that ID.</p></div>';
     page_end();
@@ -114,11 +116,10 @@ $stageStep = match ($ticket['status']) {
 };
 ?>
 <p class="back-row">
-  <?php if ($fromKanban): ?>
-    <a class="btn btn-quiet btn-sm" href="/admin/kanban.php">&larr; Back to Kanban</a>
+  <a class="btn btn-quiet btn-sm" href="<?= e($backHref) ?>">&larr; <?= e($backLabel) ?></a>
+  <?php if ($fromKey === 'kanban'): ?>
     <a class="btn btn-quiet btn-sm" href="/admin/tickets.php">Tickets list</a>
   <?php else: ?>
-    <a class="btn btn-quiet btn-sm" href="/admin/tickets.php">&larr; Back to tickets</a>
     <a class="btn btn-quiet btn-sm" href="/admin/kanban.php">Open Kanban board</a>
   <?php endif; ?>
 </p>
@@ -138,10 +139,10 @@ $stageStep = match ($ticket['status']) {
   </div>
   <div class="actions">
     <?php if (in_array($ticket['status'], ['new', 'needs_human', 'drafted'], true)): ?>
-      <form class="inline-form" method="post" action="/admin/ticket.php?id=<?= (int)$ticket['id'] ?><?= $fromKanban ? '&amp;from=kanban' : '' ?>">
+      <form class="inline-form" method="post" action="/admin/ticket.php?id=<?= (int)$ticket['id'] ?><?= e($fromQs) ?>">
         <?= csrf_field() ?>
         <input type="hidden" name="id" value="<?= (int)$ticket['id'] ?>">
-        <?php if ($fromKanban): ?><input type="hidden" name="from" value="kanban"><?php endif; ?>
+        <?php if ($fromKey !== ''): ?><input type="hidden" name="from" value="<?= e($fromKey) ?>"><?php endif; ?>
         <button class="btn btn-quiet btn-sm" type="submit" name="action" value="triage">Run AI triage</button>
       </form>
     <?php endif; ?>
@@ -206,10 +207,10 @@ $stageStep = match ($ticket['status']) {
       <button class="btn btn-quiet btn-sm" type="button" data-fill-reply="Hi,\n\nYou can view and print any of your LoopCasts invoices anytime by logging in at /members/.\n\nLet us know if you need an updated VAT detail on file.\n\nBest regards,\nMarieke · LoopCasts BV">Template: Invoice help</button>
       <button class="btn btn-quiet btn-sm" type="button" data-fill-reply="Hi,\n\nWe have processed your cancellation request as asked. You keep access until the end of your current paid period and will not be billed again.\n\nBest regards,\nLotte · LoopCasts Support">Template: Cancellation</button>
     </div>
-    <form class="form" method="post" action="/admin/ticket.php?id=<?= (int)$ticket['id'] ?><?= $fromKanban ? '&amp;from=kanban' : '' ?>">
+    <form class="form" method="post" action="/admin/ticket.php?id=<?= (int)$ticket['id'] ?><?= e($fromQs) ?>">
       <?= csrf_field() ?>
       <input type="hidden" name="id" value="<?= (int)$ticket['id'] ?>">
-      <?php if ($fromKanban): ?><input type="hidden" name="from" value="kanban"><?php endif; ?>
+      <?php if ($fromKey !== ''): ?><input type="hidden" name="from" value="<?= e($fromKey) ?>"><?php endif; ?>
       <div class="field">
         <label for="reply">Reply text</label>
         <textarea id="reply" name="reply" rows="9"><?= e((string)($ticket['draft_reply'] ?? '')) ?></textarea>

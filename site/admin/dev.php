@@ -594,7 +594,25 @@ $initQrOgm = ogm_reference($initQrInv);
 $initQrPayload = epc_sepa_payload($initQrCents, $initQrOgm);
 $initQrSvg = render_qr_svg($initQrPayload, 'Belgian SEPA EPC QR for ' . $initQrInv . ' (' . $initQrOgm . ')');
 $initQrEurPlain = number_format($initQrCents / 100, 2, '.', '');
-$activeTab = ($_SERVER['REQUEST_METHOD'] === 'POST' || $notice !== null || $error !== null) ? 'tools' : 'story';
+$tabParam = (string)($_GET['tab'] ?? '');
+$activeTab = ($_SERVER['REQUEST_METHOD'] === 'POST' || $notice !== null || $error !== null)
+    ? 'tools'
+    : (in_array($tabParam, ['story', 'kbc', 'tools'], true) ? $tabParam : 'story');
+
+$devLinkWithFrom = static function (string $href): string {
+    if (!str_starts_with($href, '/admin/') && !str_starts_with($href, '/pay/checkout.php')) {
+        return $href;
+    }
+    $hash = '';
+    if (str_contains($href, '#')) {
+        [$href, $frag] = explode('#', $href, 2);
+        $hash = '#' . $frag;
+    }
+    $href = (string)preg_replace('/([?&])from=[^&]*(&?)/', '$1', $href);
+    $href = rtrim($href, '?&');
+    $sep = str_contains($href, '?') ? '&' : '?';
+    return $href . $sep . 'from=dev_tools' . $hash;
+};
 
 admin_page_start('Live Demo Studio & Lab', $actor, 'dev');
 ?>
@@ -811,7 +829,7 @@ admin_page_start('Live Demo Studio & Lab', $actor, 'dev');
           </div>
           <p class="pipeline-step-detail"><?= e($st['detail']) ?></p>
           <?php if (!empty($st['href'])): ?>
-            <a class="btn btn-quiet btn-sm" href="<?= e($st['href']) ?>"><?= e($st['cta'] ?: 'Inspect') ?> &rarr;</a>
+            <a class="btn btn-quiet btn-sm" href="<?= e($devLinkWithFrom((string)$st['href'])) ?>"><?= e($st['cta'] ?: 'Inspect') ?> &rarr;</a>
           <?php endif; ?>
         </article>
       <?php endforeach; ?>
@@ -825,7 +843,7 @@ admin_page_start('Live Demo Studio & Lab', $actor, 'dev');
         <?php if ($resultLinks): ?>
           <div class="actions">
             <?php foreach ($resultLinks as $lnk): ?>
-              <a class="btn btn-quiet btn-sm" href="<?= e($lnk['href']) ?>"><?= e($lnk['label']) ?> &rarr;</a>
+              <a class="btn btn-quiet btn-sm" href="<?= e($devLinkWithFrom((string)$lnk['href'])) ?>"><?= e($lnk['label']) ?> &rarr;</a>
             <?php endforeach; ?>
           </div>
         <?php endif; ?>

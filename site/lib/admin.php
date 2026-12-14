@@ -93,6 +93,36 @@ function admin_badge(string $status): string
     return '<span class="badge ' . $cls . '">' . e(str_replace('_', ' ', $status)) . '</span>';
 }
 
+function admin_back_link(string $defaultHref, string $defaultLabel): array
+{
+    $from = trim((string)($_GET['from'] ?? $_POST['from'] ?? ''));
+    $map = [
+        'dev'       => ['/admin/dev.php', 'Back to Demo Lab'],
+        'dev_kbc'   => ['/admin/dev.php?tab=kbc', 'Back to KBC & QR Lab'],
+        'dev_tools' => ['/admin/dev.php?tab=tools', 'Back to Demo Lab'],
+        'dashboard' => ['/admin/', 'Back to Dashboard'],
+        'kanban'    => ['/admin/kanban.php', 'Back to Kanban'],
+        'orders'    => ['/admin/orders.php', 'Back to orders'],
+        'members'   => ['/admin/members.php', 'Back to members'],
+        'invoices'  => ['/admin/invoices.php', 'Back to invoices'],
+        'tickets'   => ['/admin/tickets.php', 'Back to tickets'],
+    ];
+    if (isset($map[$from])) {
+        return [$map[$from][0], $map[$from][1], $from];
+    }
+    return [$defaultHref, $defaultLabel, ''];
+}
+
+function admin_from_banner(): string
+{
+    $from = trim((string)($_GET['from'] ?? ''));
+    if (!in_array($from, ['dev', 'dev_kbc', 'dev_tools'], true)) {
+        return '';
+    }
+    [$href, $label] = admin_back_link('/admin/dev.php', 'Back to Demo Lab');
+    return '<p class="back-row"><a class="btn btn-quiet btn-sm" href="' . e($href) . '">&larr; ' . e($label) . '</a></p>';
+}
+
 function admin_fmt_dt(?string $dt): string
 {
     return $dt ? date('d/m/Y H:i', strtotime($dt)) : '—';

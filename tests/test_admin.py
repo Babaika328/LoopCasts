@@ -287,7 +287,7 @@ def test_admin_attention_queue_is_clickable_and_dismissable():
         db(f"DELETE FROM audit_log WHERE target='payment:{pid}'")
 
 
-def test_ticket_404_and_contextual_dev_panels():
+def test_ticket_404_and_clean_admin_list_pages():
     _, admin_jar = login_cli_user("admin")
     _, staff_jar = login_cli_user("staff")
 
@@ -296,8 +296,13 @@ def test_ticket_404_and_contextual_dev_panels():
     assert "<?php" not in html404
     assert 'class="btn btn-quiet btn-sm" href="/admin/kanban.php"' in html404
 
+    st404_dev, _, html404_dev = site("GET", "/admin/ticket.php?id=999999&from=dev", jar=admin_jar)
+    assert st404_dev == 404
+    assert 'href="/admin/dev.php">&larr; Back to Demo Lab</a>' in html404_dev
+
+    # Bottom dev-controls boxes are removed from admin list pages (all simulations live in /admin/dev.php)
     for path in ("/admin/", "/admin/orders.php", "/admin/members.php", "/admin/invoices.php", "/admin/tickets.php"):
         st_a, _, html_a = site("GET", path, jar=admin_jar)
-        assert st_a == 200 and "dev-controls" in html_a
+        assert st_a == 200 and "dev-controls" not in html_a
         st_s, _, html_s = site("GET", path, jar=staff_jar)
         assert st_s == 200 and "dev-controls" not in html_s

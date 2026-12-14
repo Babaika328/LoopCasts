@@ -53,6 +53,7 @@ foreach ($rows as $r) {
 }
 
 admin_page_start('Monthly revenue', $actor, 'revenue');
+echo admin_from_banner();
 ?>
 <div class="card">
   <div class="split-head">

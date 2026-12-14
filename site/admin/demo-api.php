@@ -14,8 +14,32 @@ require_once __DIR__ . '/../lib/ai_triage.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
+function demo_attach_from(string $href, string $from = 'dev'): string
+{
+    if (!str_starts_with($href, '/admin/') && !str_starts_with($href, '/pay/checkout.php')) {
+        return $href;
+    }
+    $hash = '';
+    if (str_contains($href, '#')) {
+        [$href, $frag] = explode('#', $href, 2);
+        $hash = '#' . $frag;
+    }
+    $href = (string)preg_replace('/([?&])from=[^&]*(&?)/', '$1', $href);
+    $href = rtrim($href, '?&');
+    $sep = str_contains($href, '?') ? '&' : '?';
+    return $href . $sep . 'from=' . rawurlencode($from) . $hash;
+}
+
 function demo_json(array $data, int $code = 200): never
 {
+    if (!empty($data['links']) && is_array($data['links'])) {
+        foreach ($data['links'] as &$lnk) {
+            if (is_array($lnk) && !empty($lnk['href']) && empty($lnk['external'])) {
+                $lnk['href'] = demo_attach_from((string)$lnk['href'], 'dev');
+            }
+        }
+        unset($lnk);
+    }
     http_response_code($code);
     echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;

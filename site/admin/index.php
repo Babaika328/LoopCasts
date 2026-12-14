@@ -74,6 +74,7 @@ $recentTickets = $pdo->query(
 )->fetchAll();
 
 admin_page_start('Dashboard', $actor, 'dashboard');
+echo admin_from_banner();
 ?>
 <div class="split-head">
   <div>
@@ -153,7 +154,7 @@ admin_page_start('Dashboard', $actor, 'dashboard');
                 : 'Order processing failed — inspect payment & replay webhook.';
           ?>
             <tr>
-              <td><a href="/admin/order.php?id=<?= (int)$o['id'] ?>"><strong>#<?= (int)$o['id'] ?></strong></a></td>
+              <td class="col-id"><a href="/admin/order.php?id=<?= (int)$o['id'] ?>&amp;from=dashboard"><strong>#<?= (int)$o['id'] ?></strong></a></td>
               <td><?= e($o['name']) ?><br><span class="sub"><?= e($o['email']) ?></span></td>
               <td><?= e(PLAN_NAMES[$o['plan']] ?? $o['plan']) ?></td>
               <td class="num"><?= e(eur_be((int)$o['amount_excl_cents'] + (int)$o['vat_cents'])) ?></td>
@@ -161,7 +162,7 @@ admin_page_start('Dashboard', $actor, 'dashboard');
                 <?= admin_badge($o['status']) ?>
                 <div class="attention-hint"><?= e($stepHint) ?></div>
               </td>
-              <td><a class="btn btn-quiet btn-sm" href="/admin/order.php?id=<?= (int)$o['id'] ?>">Inspect order &rarr;</a></td>
+              <td><a class="btn btn-quiet btn-sm" href="/admin/order.php?id=<?= (int)$o['id'] ?>&amp;from=dashboard">Inspect order &rarr;</a></td>
             </tr>
           <?php endforeach; ?>
           </tbody>
@@ -180,7 +181,7 @@ admin_page_start('Dashboard', $actor, 'dashboard');
             $fpEmail = is_array($meta) && !empty($meta['email']) ? (string)$meta['email'] : '';
           ?>
             <tr>
-              <td class="mono"><a href="/pay/checkout.php?id=<?= urlencode((string)$fp['id']) ?>"><?= e($fp['id']) ?></a></td>
+              <td class="mono"><a href="/pay/checkout.php?id=<?= urlencode((string)$fp['id']) ?>&amp;from=dashboard"><?= e($fp['id']) ?></a></td>
               <td><?= e(admin_fmt_dt($fp['created_at'])) ?></td>
               <td><?= e($fpEmail !== '' ? $fpEmail : '—') ?></td>
               <td><?= e($fp['description']) ?></td>
@@ -188,9 +189,9 @@ admin_page_start('Dashboard', $actor, 'dashboard');
               <td><?= admin_badge($fp['status']) ?></td>
               <td>
                 <div class="actions">
-                  <a class="btn btn-quiet btn-sm" href="/pay/checkout.php?id=<?= urlencode((string)$fp['id']) ?>">Inspect checkout</a>
+                  <a class="btn btn-quiet btn-sm" href="/pay/checkout.php?id=<?= urlencode((string)$fp['id']) ?>&amp;from=dashboard">Inspect checkout</a>
                   <?php if ($fpEmail !== ''): ?>
-                    <a class="btn btn-quiet btn-sm" href="/admin/orders.php?q=<?= urlencode($fpEmail) ?>">Check orders</a>
+                    <a class="btn btn-quiet btn-sm" href="/admin/orders.php?q=<?= urlencode($fpEmail) ?>&amp;from=dashboard">Check orders</a>
                   <?php endif; ?>
                   <?php if ($actor['role'] === 'admin'): ?>
                     <form class="inline-form" method="post" action="/admin/index.php#attention">
@@ -225,12 +226,12 @@ admin_page_start('Dashboard', $actor, 'dashboard');
           <tbody>
           <?php foreach ($recentOrders as $o): ?>
             <tr>
-              <td>#<?= (int)$o['id'] ?></td>
+              <td class="col-id">#<?= (int)$o['id'] ?></td>
               <td><?= e($o['name']) ?><br><span class="sub"><?= e($o['email']) ?></span></td>
               <td><?= e(PLAN_NAMES[$o['plan']] ?? $o['plan']) ?></td>
               <td class="num"><?= e(eur_be((int)$o['amount_excl_cents'] + (int)$o['vat_cents'])) ?></td>
               <td><?= admin_badge($o['status']) ?></td>
-              <td><a class="link-sm" href="/admin/order.php?id=<?= (int)$o['id'] ?>">View</a></td>
+              <td><a class="link-sm" href="/admin/order.php?id=<?= (int)$o['id'] ?>&amp;from=dashboard">View</a></td>
             </tr>
           <?php endforeach; ?>
           </tbody>
@@ -257,10 +258,10 @@ admin_page_start('Dashboard', $actor, 'dashboard');
           <?php foreach ($recentTickets as $t): ?>
             <tr>
               <td><?= e($t['subject']) ?></td>
-              <td><?= e($t['from_email']) ?></td>
+              <td><span class="sub"><?= e($t['from_email']) ?></span></td>
               <td><?= admin_badge($t['category']) ?></td>
               <td><?= admin_badge($t['status']) ?></td>
-              <td><a class="link-sm" href="/admin/ticket.php?id=<?= (int)$t['id'] ?>">Review</a></td>
+              <td><a class="link-sm" href="/admin/ticket.php?id=<?= (int)$t['id'] ?>&amp;from=dashboard">Review</a></td>
             </tr>
           <?php endforeach; ?>
           </tbody>
@@ -269,23 +270,4 @@ admin_page_start('Dashboard', $actor, 'dashboard');
     <?php endif; ?>
   </section>
 </div>
-
-<?php if ($actor['role'] === 'admin' && getenv('APP_ENV') !== 'production'): ?>
-  <section class="card">
-    <details class="dev-controls">
-      <summary>Admin dev tools: quick live simulations &amp; health checks</summary>
-      <form class="form" method="post" action="/admin/dev.php">
-        <?= csrf_field() ?>
-        <input type="hidden" name="return_to" value="/admin/">
-        <div class="actions">
-          <button class="btn btn-sm" type="submit" name="action" value="pay_be_yearly">Simulate BE Yearly (21% VAT)</button>
-          <button class="btn btn-warn btn-sm" type="submit" name="action" value="pay_failed">Simulate failed payment</button>
-          <button class="btn btn-quiet btn-sm" type="submit" name="action" value="check_renewals">Preview due renewals</button>
-          <button class="btn btn-quiet btn-sm" type="submit" name="action" value="check_versions">Check runtime versions</button>
-          <a class="btn btn-quiet btn-sm" href="/admin/dev.php">Open full Demo Lab &rarr;</a>
-        </div>
-      </form>
-    </details>
-  </section>
-<?php endif; ?>
 <?php page_end();

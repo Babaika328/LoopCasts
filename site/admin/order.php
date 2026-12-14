@@ -13,10 +13,13 @@ $st = $pdo->prepare('SELECT * FROM orders WHERE id = :id');
 $st->execute([':id' => $id]);
 $order = $st->fetch();
 
+[$backHref, $backLabel, $fromKey] = admin_back_link('/admin/orders.php', 'Back to orders');
+$fromQs = $fromKey !== '' ? '&from=' . urlencode($fromKey) : '';
+
 if (!$order) {
     http_response_code(404);
     admin_page_start('Order not found', $actor, 'orders');
-    echo '<p class="back-row"><a class="btn btn-quiet btn-sm" href="/admin/orders.php">&larr; Back to orders</a></p>'
+    echo '<p class="back-row"><a class="btn btn-quiet btn-sm" href="' . e($backHref) . '">&larr; ' . e($backLabel) . '</a></p>'
         . '<div class="card"><h1 class="h1-small">Order not found</h1><p class="sub">No order matches that ID.</p></div>';
     page_end();
     exit;
@@ -60,12 +63,12 @@ $totalCents = (int)$order['amount_excl_cents'] + (int)$order['vat_cents'];
 admin_page_start('Order #' . $order['id'], $actor, 'orders');
 ?>
 <p class="back-row">
-  <a class="btn btn-quiet btn-sm" href="/admin/orders.php">&larr; Back to orders</a>
+  <a class="btn btn-quiet btn-sm" href="<?= e($backHref) ?>">&larr; <?= e($backLabel) ?></a>
   <?php if ($invoice): ?>
-    <a class="btn btn-quiet btn-sm" href="/admin/invoice.php?n=<?= e($invoice['invoice_number']) ?>">Invoice <?= e($invoice['invoice_number']) ?></a>
+    <a class="btn btn-quiet btn-sm" href="/admin/invoice.php?n=<?= e($invoice['invoice_number']) ?><?= e($fromQs) ?>">Invoice <?= e($invoice['invoice_number']) ?></a>
   <?php endif; ?>
   <?php if ($member): ?>
-    <a class="btn btn-quiet btn-sm" href="/admin/member.php?id=<?= (int)$member['id'] ?>">Member profile</a>
+    <a class="btn btn-quiet btn-sm" href="/admin/member.php?id=<?= (int)$member['id'] ?><?= e($fromQs) ?>">Member profile</a>
   <?php endif; ?>
 </p>
 
@@ -111,8 +114,9 @@ admin_page_start('Order #' . $order['id'], $actor, 'orders');
         <?php if ($actor['role'] === 'admin' && getenv('APP_ENV') !== 'production'): ?>
           <details class="dev-controls">
             <summary>Admin dev test: replay webhook</summary>
-            <form class="form" method="post" action="/admin/order.php?id=<?= (int)$order['id'] ?>">
+            <form class="form" method="post" action="/admin/order.php?id=<?= (int)$order['id'] ?><?= e($fromQs) ?>">
               <?= csrf_field() ?>
+              <?php if ($fromKey !== ''): ?><input type="hidden" name="from" value="<?= e($fromKey) ?>"><?php endif; ?>
               <input type="hidden" name="id" value="<?= (int)$order['id'] ?>">
               <button class="btn btn-quiet btn-sm" type="submit" name="action" value="dev_resend_webhook">Resend webhook to n8n (idempotency check)</button>
             </form>

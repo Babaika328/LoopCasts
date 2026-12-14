@@ -63,6 +63,7 @@ $listSt->execute($params);
 $rows = $listSt->fetchAll();
 
 admin_page_start('Invoices', $actor, 'invoices');
+echo admin_from_banner();
 ?>
 <div class="card">
   <div class="split-head">
@@ -123,21 +124,6 @@ admin_page_start('Invoices', $actor, 'invoices');
       </table>
     </div>
     <?= admin_pager('/admin/invoices.php', $page, $total, $perPage, ['q' => $q, 'month' => $month, 'vat' => $vat, 'sort' => $sort === 'newest' ? '' : $sort]) ?>
-  <?php endif; ?>
-
-  <?php if ($actor['role'] === 'admin' && getenv('APP_ENV') !== 'production'): ?>
-    <details class="dev-controls">
-      <summary>Admin dev tools: OGM Mod-97 calculator &amp; EU VAT invoice test</summary>
-      <form class="form" method="post" action="/admin/dev.php">
-        <?= csrf_field() ?>
-        <input type="hidden" name="return_to" value="/admin/invoices.php">
-        <div class="actions">
-          <button class="btn btn-sm" type="submit" name="action" value="pay_eu_reverse">Simulate 0% EU Reverse-Charge invoice</button>
-          <button class="btn btn-quiet btn-sm" type="submit" name="action" value="ogm_calc">Test OGM reference (2026-0042)</button>
-          <a class="btn btn-quiet btn-sm" href="/admin/dev.php?return_to=%2Fadmin%2Finvoices.php">Open Demo Lab &rarr;</a>
-        </div>
-      </form>
-    </details>
   <?php endif; ?>
 </div>
 <?php page_end();

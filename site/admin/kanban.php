@@ -135,6 +135,7 @@ $cols['resolved']['rows'] = $pdo->query(
 )->fetchAll();
 
 admin_page_start('Kanban & AI Triage', $actor, 'kanban');
+echo admin_from_banner();
 ?>
 <div class="card">
   <div class="split-head">

@@ -491,7 +491,7 @@
         if (r.invoice_number) {
           var a = document.createElement('a');
           a.className = 'btn btn-quiet btn-sm';
-          a.href = '/admin/invoice.php?n=' + encodeURIComponent(r.invoice_number);
+          a.href = '/admin/invoice.php?n=' + encodeURIComponent(r.invoice_number) + '&from=dev_kbc';
           a.textContent = r.invoice_number;
           tdInv.appendChild(a);
         } else {

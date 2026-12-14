@@ -77,6 +77,7 @@ $listSt->execute($params);
 $rows = $listSt->fetchAll();
 
 admin_page_start('Tickets', $actor, 'tickets');
+echo admin_from_banner();
 ?>
 <div class="card">
   <div class="split-head">
@@ -161,21 +162,6 @@ admin_page_start('Tickets', $actor, 'tickets');
       </table>
     </div>
     <?= admin_pager('/admin/tickets.php', $page, $total, $perPage, ['q' => $q, 'status' => $status, 'source' => $source === 'all' ? '' : $source, 'category' => $category, 'sort' => $sort === 'newest' ? '' : $sort]) ?>
-  <?php endif; ?>
-
-  <?php if ($actor['role'] === 'admin' && getenv('APP_ENV') !== 'production'): ?>
-    <details class="dev-controls">
-      <summary>Admin dev tools: test AI triage, prompt injection &amp; MCP refusal</summary>
-      <form class="form" method="post" action="/admin/dev.php">
-        <?= csrf_field() ?>
-        <input type="hidden" name="return_to" value="/admin/tickets.php">
-        <div class="actions">
-          <button class="btn btn-sm" type="submit" name="action" value="seed_support_triage">Create &amp; triage NL ticket</button>
-          <button class="btn btn-quiet btn-sm" type="submit" name="action" value="ai_test_injection">Test phishing + injection</button>
-          <button class="btn btn-quiet btn-sm" type="submit" name="action" value="mcp_test_refusal">Test MCP refusal (-32601)</button>
-        </div>
-      </form>
-    </details>
   <?php endif; ?>
 </div>
 <?php page_end();

@@ -7,6 +7,13 @@ require __DIR__ . '/../lib/qr.php';
 require __DIR__ . '/../lib/layout.php';
 
 $id = (string)($_GET['id'] ?? $_POST['id'] ?? '');
+$fromMap = [
+    'dev'       => ['/admin/dev.php', 'Back to Demo Lab'],
+    'dev_tools' => ['/admin/dev.php?tab=tools', 'Back to Demo Lab'],
+    'dashboard' => ['/admin/', 'Back to Dashboard'],
+];
+$fromKey = (string)($_GET['from'] ?? $_POST['from'] ?? '');
+$adminBack = $fromMap[$fromKey] ?? null;
 $p = find_payment($id);
 if ($p === null) { http_response_code(404); exit('Unknown payment.'); }
 
@@ -70,6 +77,9 @@ $checkoutQrSvg = render_qr_svg(
     <div class="scroll-progress-bar" aria-hidden="true"></div>
   </header>
   <main class="wrap narrow section">
+    <?php if ($adminBack): ?>
+      <p class="back-row"><a class="btn btn-quiet btn-sm" href="<?= e($adminBack[0]) ?>">&larr; <?= e($adminBack[1]) ?></a></p>
+    <?php endif; ?>
     <?= checkout_steps(2) ?>
     <p class="notice notice-warn"><strong>Test checkout.</strong> This simulates a hosted payment provider (Mollie-compatible). Nothing is charged.</p>
     <div class="card">
@@ -99,7 +109,14 @@ $checkoutQrSvg = render_qr_svg(
       </div>
 <?php elseif ($p['status'] !== 'open'): ?>
       <p>This payment is already <strong><?= e($p['status']) ?></strong>.</p>
-      <p><a class="btn" href="<?= e($p['redirect_url']) ?>">Back to the shop</a></p>
+      <div class="actions">
+        <?php if ($adminBack): ?>
+          <a class="btn" href="<?= e($adminBack[0]) ?>">&larr; <?= e($adminBack[1]) ?></a>
+          <a class="btn btn-quiet" href="<?= e($p['redirect_url']) ?>">View customer confirmation</a>
+        <?php else: ?>
+          <a class="btn" href="<?= e($p['redirect_url']) ?>">Back to the shop</a>
+        <?php endif; ?>
+      </div>
 <?php else: ?>
       <div class="pay-methods" role="tablist" aria-label="Choose a payment method">
         <button class="pay-method is-active" type="button" role="tab" aria-selected="true" data-pay-method="bancontact">Bancontact</button>

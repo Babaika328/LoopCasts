@@ -71,6 +71,7 @@ $listSt->execute($params);
 $rows = $listSt->fetchAll();
 
 admin_page_start('Orders', $actor, 'orders');
+echo admin_from_banner();
 ?>
 <div class="card">
   <div class="split-head">
@@ -131,22 +132,6 @@ admin_page_start('Orders', $actor, 'orders');
       </table>
     </div>
     <?= admin_pager('/admin/orders.php', $page, $total, $perPage, ['q' => $q, 'status' => $status, 'month' => $month, 'sort' => $sort === 'newest' ? '' : $sort]) ?>
-  <?php endif; ?>
-
-  <?php if ($actor['role'] === 'admin' && getenv('APP_ENV') !== 'production'): ?>
-    <details class="dev-controls">
-      <summary>Admin dev tools: simulate payments, VAT rules &amp; double webhooks</summary>
-      <form class="form" method="post" action="/admin/dev.php">
-        <?= csrf_field() ?>
-        <input type="hidden" name="return_to" value="/admin/orders.php">
-        <div class="actions">
-          <button class="btn btn-sm" type="submit" name="action" value="pay_be_yearly">Simulate BE Yearly (21%)</button>
-          <button class="btn btn-quiet btn-sm" type="submit" name="action" value="pay_eu_reverse">Simulate EU Reverse Charge (0%)</button>
-          <button class="btn btn-quiet btn-sm" type="submit" name="action" value="pay_double_webhook">Send webhook TWICE</button>
-          <button class="btn btn-warn btn-sm" type="submit" name="action" value="pay_failed">Simulate failed payment</button>
-        </div>
-      </form>
-    </details>
   <?php endif; ?>
 </div>
 <?php page_end();

@@ -237,13 +237,29 @@ def test_demo_api_rbac_csrf_kbc_matcher_and_all_7_story_chapters():
         kt_json = json.loads(kt_raw)
         assert kt_json["ok"] is True and kt_json["nl_ticket_id"] > 0 and kt_json["attack_category"] == "scam_or_spam"
 
-        # Execute all 7 live Story Mode chapters sequentially
+        # Verify list pages honor allowlisted ?from=dev back-navigation cleanly
+        st_ord_back, _, ord_back_html = site("GET", "/admin/orders.php?from=dev", jar=admin_jar)
+        assert st_ord_back == 200 and 'href="/admin/dev.php">&larr; Back to Demo Lab</a>' in ord_back_html
+
+        # Execute all 7 live Demo Studio steps sequentially
         for ch in range(1, 8):
             st, _, raw = site("POST", "/admin/demo-api.php", {"csrf": csrf, "action": "chapter", "chapter": ch}, jar=admin_jar)
             assert st == 200, f"Chapter {ch} returned {st}: {raw[:300]}"
             data = json.loads(raw)
             assert data["ok"] is True and data["chapter"] == ch
             assert data["active_nodes"] and data["backend_logs"] and data["frontend_story"]
+            for lnk in data.get("links") or []:
+                if not lnk.get("external"):
+                    assert "from=dev" in lnk["href"], f"Chapter {ch} internal link missing from=dev: {lnk}"
+            if ch == 2:
+                chk_href = next((lnk["href"] for lnk in (data.get("links") or []) if "/pay/checkout.php" in lnk["href"]), "")
+                assert chk_href and "from=dev" in chk_href
+                st_chk_back, _, chk_back_html = site("GET", chk_href, jar=admin_jar)
+                assert st_chk_back == 200 and 'href="/admin/dev.php">&larr; Back to Demo Lab</a>' in chk_back_html
+                # Open-redirect protection: arbitrary ?from= URLs are ignored
+                evil_href = chk_href.replace("from=dev", "from=https://evil.example")
+                st_evil, _, evil_html = site("GET", evil_href, jar=admin_jar)
+                assert st_evil == 200 and "evil.example" not in evil_html
             if ch in (2, 3) and data.get("qr_meta"):
                 assert 'class="epc-qr-svg"' in data["qr_svg"]
             if ch == 4:
